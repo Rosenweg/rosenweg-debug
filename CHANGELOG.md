@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.4
+
+- Absturz auf Android 14+ behoben (Samsung, Android 17): Lieferte NsdManager nach dem Ende der
+  Port-Suche noch eine Antwort, war der Ausführer schon zu (`RejectedExecutionException` auf dem
+  NSD-Thread). Antworten laufen jetzt direkt, offene Auflösungen werden am Ende abgemeldet, späte
+  Funde still verworfen. Gefunden über den neuen Absturzbericht.
+
 ## 0.1.3
 
 - Hinweis bei «Bitte nicht stören»: Dann erscheint eine Verbindungsanfrage aus dem Hintergrund nicht
