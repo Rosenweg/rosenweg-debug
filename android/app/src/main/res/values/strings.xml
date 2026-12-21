@@ -34,7 +34,19 @@
     <string name="adb_5555">Port 5555 (einmal per USB einrichten)</string>
 
     <string name="grenzen_titel">Gut zu wissen</string>
-    <string name="nicht_stoeren_titel">«Bitte nicht stören» ist an</string>
+    <string name="einrichtung_titel">Einrichtung (%1$d von %2$d erledigt)</string>
+    <string name="einrichtung_entwickler">Entwickleroptionen einschalten</string>
+    <string name="einrichtung_entwickler_text">Das kann nur man selbst: In «Telefoninfo» bzw. «Tablet-Info» 7× auf «Build-Nummer» tippen (Samsung: unter «Softwareinformationen»), dann hierher zurück.</string>
+    <string name="einrichtung_info_oeffnen">Telefoninfo öffnen</string>
+    <string name="einrichtung_usb">USB-Debugging einschalten</string>
+    <string name="einrichtung_usb_text">In den Entwickleroptionen «USB-Debugging» einschalten. Danach richtet die Technik einmal per USB Port 5555 ein (nach jedem Neustart wieder).</string>
+    <string name="einrichtung_drahtlos">Drahtlos-Debugging einschalten</string>
+    <string name="einrichtung_drahtlos_text">In den Entwickleroptionen «Drahtlos-Debugging» einschalten (braucht WLAN). Nach der Kopplung macht die App das künftig selbst.</string>
+    <string name="einrichtung_koppeln">Einmal koppeln</string>
+    <string name="einrichtung_zeitlimit">ADB-Zeitlimit ausschalten (empfohlen)</string>
+    <string name="einrichtung_zeitlimit_text">Sonst vergisst Android die Kopplung nach 7 Tagen ohne Verbindung. Nach der Kopplung kann die App das selbst einstellen, sonst in den Entwickleroptionen «Zeitlimit für ADB-Autorisierung deaktivieren».</string>
+    <string name="einrichtung_zeitlimit_knopf">Zeitlimit ausschalten</string>
+    <string name="einrichtung_nicht_stoeren">Verbindungsanfragen trotz «Bitte nicht stören»</string>
     <string name="nicht_stoeren_text">Verbindungsanfragen der Technik erscheinen dann nicht als Pop-up, wenn diese App nicht offen ist, und werden nach 30 Sekunden abgelehnt. Erlauben Sie den Verbindungsanfragen, «Bitte nicht stören» zu ignorieren.</string>
     <string name="nicht_stoeren_knopf">Einstellung öffnen</string>
     <string name="grenze_wlan">Das Gerät muss nicht im Rosenweg-Netz sein: Die Verbindung zur Technik läuft über das Internet. Drahtlos-Debugging braucht aber irgendein WLAN; bei einem WLAN-Wechsel schaltet Android es aus.</string>

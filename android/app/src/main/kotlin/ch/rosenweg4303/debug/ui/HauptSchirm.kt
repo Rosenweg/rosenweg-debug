@@ -1,5 +1,7 @@
 package ch.rosenweg4303.debug.ui
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ import ch.rosenweg4303.debug.bewilligung.Anfrage
 import ch.rosenweg4303.debug.bewilligung.Bewilligungen
 import ch.rosenweg4303.debug.dienst.Freigabe
 import ch.rosenweg4303.debug.geraet.AdbWeg
+import ch.rosenweg4303.debug.geraet.Einrichtung
 import ch.rosenweg4303.debug.geraet.Netz
 import ch.rosenweg4303.debug.geraet.NichtStoeren
 import kotlinx.coroutines.delay
@@ -105,7 +108,7 @@ fun HauptSchirm(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                if (zustand.an) NichtStoerenKarte()
+                EinrichtungKarte(zustand.adb, koppeln, entwickleroptionen)
                 StandKarte(zustand, koppeln, entwickleroptionen)
                 if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
                 GrenzenKarte(zustand.adbWeg, adb = zustand.adb)
@@ -114,28 +117,59 @@ fun HauptSchirm(
     }
 }
 
-/** Hinweis, wenn «Bitte nicht stoeren» das Pop-up der Verbindungsanfragen unterdrueckt (siehe [NichtStoeren]). */
+/** Gefuehrte Einrichtung: offene Schritte mit Knopf, erledigte mit Haekchen; weg, wenn alles erledigt ist. */
 @Composable
-private fun NichtStoerenKarte() {
+private fun EinrichtungKarte(adb: Freigabe.Adb, koppeln: () -> Unit, entwickleroptionen: () -> Unit) {
     val context = LocalContext.current
-    var blockiert by remember { mutableStateOf(false) }
-    // Beim Zurueckkommen aus den Einstellungen neu pruefen
-    LifecycleResumeEffect(Unit) {
-        blockiert = NichtStoeren.blockiertAnfragen(context)
+    var stand by remember { mutableStateOf(emptyList<Einrichtung.Stand>()) }
+    // Beim Zurueckkommen aus den Einstellungen und bei jedem neuen ADB-Stand neu pruefen
+    LifecycleResumeEffect(adb) {
+        stand = Einrichtung.stand(context, adb)
         onPauseOrDispose { }
     }
-    if (!blockiert) return
+    if (stand.isEmpty() || stand.all { it.erledigt }) return
+    fun oeffnen(i: Intent) {
+        runCatching { context.startActivity(i) }.onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                stringResource(R.string.nicht_stoeren_titel),
+                stringResource(R.string.einrichtung_titel, stand.count { it.erledigt }, stand.size),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
             )
-            Text(stringResource(R.string.nicht_stoeren_text))
-            OutlinedButton(onClick = { context.startActivity(NichtStoeren.einstellungen(context)) }) {
-                Text(stringResource(R.string.nicht_stoeren_knopf))
+            stand.forEachIndexed { i, st ->
+                val (titel, text) = when (st.schritt) {
+                    Einrichtung.Schritt.ENTWICKLER -> R.string.einrichtung_entwickler to R.string.einrichtung_entwickler_text
+                    Einrichtung.Schritt.USB -> R.string.einrichtung_usb to R.string.einrichtung_usb_text
+                    Einrichtung.Schritt.DRAHTLOS -> R.string.einrichtung_drahtlos to R.string.einrichtung_drahtlos_text
+                    Einrichtung.Schritt.KOPPELN -> R.string.einrichtung_koppeln to R.string.kopplung_anleitung
+                    Einrichtung.Schritt.ZEITLIMIT -> R.string.einrichtung_zeitlimit to R.string.einrichtung_zeitlimit_text
+                    Einrichtung.Schritt.NICHT_STOEREN -> R.string.einrichtung_nicht_stoeren to R.string.nicht_stoeren_text
+                }
+                Text(
+                    (if (st.erledigt) "✓ " else "${i + 1}. ") + stringResource(titel),
+                    fontWeight = if (st.erledigt) FontWeight.Normal else FontWeight.Bold,
+                    color = if (st.erledigt) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
+                if (!st.erledigt) {
+                    Text(stringResource(text), style = MaterialTheme.typography.bodySmall)
+                    when (st.schritt) {
+                        Einrichtung.Schritt.ENTWICKLER -> OutlinedButton(onClick = { oeffnen(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }) {
+                            Text(stringResource(R.string.einrichtung_info_oeffnen))
+                        }
+                        Einrichtung.Schritt.KOPPELN -> Button(onClick = koppeln) { Text(stringResource(R.string.kopplung_starten)) }
+                        Einrichtung.Schritt.ZEITLIMIT -> Button(onClick = {
+                            if (!Einrichtung.zeitlimitAusschalten(context)) entwickleroptionen()
+                            stand = Einrichtung.stand(context, adb)
+                        }) { Text(stringResource(R.string.einrichtung_zeitlimit_knopf)) }
+                        Einrichtung.Schritt.NICHT_STOEREN -> OutlinedButton(onClick = { oeffnen(NichtStoeren.einstellungen(context)) }) {
+                            Text(stringResource(R.string.nicht_stoeren_knopf))
+                        }
+                        Einrichtung.Schritt.USB, Einrichtung.Schritt.DRAHTLOS ->
+                            OutlinedButton(onClick = entwickleroptionen) { Text(stringResource(R.string.entwickleroptionen)) }
+                    }
+                }
             }
         }
     }
