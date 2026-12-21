@@ -13,9 +13,11 @@ export const Typ = {
   ZU: 0x05,
   ANFRAGE: 0x10,
   ANTWORT: 0x11,
+  SITZUNG_ENDE: 0x12,
   HALLO: 0x20,
   WILLKOMMEN: 0x21,
   ZUSTAND: 0x22,
+  HERAUSFORDERUNG: 0x23,
 } as const;
 export type Typ = (typeof Typ)[keyof typeof Typ];
 
@@ -80,4 +82,21 @@ export function guthaben(kanal: number, bytes: number): Rahmen {
 export function guthabenLesen(r: Rahmen): number {
   if (r.typ !== Typ.GUTHABEN || r.daten.length !== 4) throw new RahmenFehler("kein GUTHABEN-Rahmen");
   return new DataView(r.daten.buffer, r.daten.byteOffset, 4).getUint32(0, false);
+}
+
+/** OEFFNEN: u32 Sitzung + UTF-8-Dienstname. */
+export function oeffnen(kanal: number, sitzung: number, dienst: string): Rahmen {
+  if (!Number.isInteger(sitzung) || sitzung < 1 || sitzung > MAX_KANAL) throw new RahmenFehler("Sitzung ausserhalb u32");
+  const d = new TextEncoder().encode(dienst);
+  const b = new Uint8Array(4 + d.length);
+  new DataView(b.buffer).setUint32(0, sitzung, false);
+  b.set(d, 4);
+  return { typ: Typ.OEFFNEN, kanal, daten: b };
+}
+
+/** Sitzung und Dienstname eines OEFFNEN-Rahmens. */
+export function oeffnenLesen(r: Rahmen): { sitzung: number; dienst: string } {
+  if (r.typ !== Typ.OEFFNEN || r.daten.length < 5) throw new RahmenFehler("kein OEFFNEN-Rahmen");
+  const sitzung = new DataView(r.daten.buffer, r.daten.byteOffset, 4).getUint32(0, false);
+  return { sitzung, dienst: new TextDecoder().decode(r.daten.subarray(4)) };
 }

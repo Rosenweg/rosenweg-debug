@@ -137,24 +137,49 @@ jeder Kanal ist ein ADB-Stream. Binäre WebSocket-Nachrichten, ein Rahmen je Nac
 +--------+----------------+-----------------------+
 ```
 
-| Typ | Name | Richtung | Nutzdaten |
-|---|---|---|---|
-| `0x01` | `OEFFNEN` | Server → App | UTF-8: ADB-Dienstname, z. B. `shell,v2,raw:logcat` |
-| `0x02` | `OFFEN` | App → Server | leer: adbd hat den Stream angenommen |
-| `0x03` | `DATEN` | beide | Bytes des Streams, höchstens 256 KiB |
-| `0x04` | `GUTHABEN` | beide | u32: so viele Bytes darf die Gegenseite noch schicken (Flusssteuerung je Kanal, Start 1 MiB) |
-| `0x05` | `ZU` | beide | optional UTF-8-Grund |
-| `0x10` | `ANFRAGE` | Server → App | JSON: Bewilligungsanfrage (siehe unten), Kanal = Anfrage-Nr. |
-| `0x11` | `ANTWORT` | App → Server | JSON `{"erlaubt":true|false}` |
-| `0x20` | `HALLO` | App → Server | JSON: Geräte-ID, App-Version, Android-Version, Modell, ADB-Weg (`tls`/`5555`/`keiner`), adbd-Merkmale |
-| `0x21` | `WILLKOMMEN` | Server → App | JSON: zugeteilter Port, Server-Zeit |
-| `0x22` | `ZUSTAND` | App → Server | JSON: ADB-Weg geändert (z. B. Drahtlos-Debugging aus) |
+| Typ | Name | Richtung | Kanal | Nutzdaten |
+|---|---|---|---|---|
+| `0x01` | `OEFFNEN` | Server → App | neuer Stream | u32 Sitzung (BE) + UTF-8 ADB-Dienstname, z. B. `shell,v2,raw:logcat` |
+| `0x02` | `OFFEN` | App → Server | Stream | leer: adbd hat den Stream angenommen |
+| `0x03` | `DATEN` | beide | Stream | Bytes des Streams, höchstens 256 KiB |
+| `0x04` | `GUTHABEN` | beide | Stream | u32: so viele Bytes darf die Gegenseite **zusätzlich** schicken (Start je Richtung 1 MiB) |
+| `0x05` | `ZU` | beide | Stream | optional UTF-8-Grund |
+| `0x10` | `ANFRAGE` | Server → App | Sitzung | JSON-Bewilligungsanfrage (siehe [Bewilligung](#bewilligung-am-gerät)) |
+| `0x11` | `ANTWORT` | App → Server | Sitzung | JSON `{"erlaubt":true}` bzw. `false` |
+| `0x12` | `SITZUNG_ENDE` | Server → App | Sitzung | leer: Verbindung der Technik zu Ende oder Frist abgelaufen |
+| `0x20` | `HALLO` | App → Server | 0 | JSON, siehe unten |
+| `0x21` | `WILLKOMMEN` | Server → App | 0 | JSON `{"port":41003,"geraeteId":"…","zeit":…}` |
+| `0x22` | `ZUSTAND` | App → Server | 0 | JSON `{"adb":"tls"\|"5555"\|"keiner"}` |
+| `0x23` | `HERAUSFORDERUNG` | Server → App | 0 | 32 Zufallsbytes, gleich nach dem Verbindungsaufbau |
 
-Kanalnummern vergibt der Server (`OEFFNEN`); `0` ist für Steuerrahmen. Lebenszeichen über
-WebSocket-Ping alle 20 s; nach 60 s ohne Antwort gilt der Tunnel als getrennt. Die App verbindet
-sich mit wachsender Pause (1 s … 60 s) neu, solange der Schalter an ist. Die genaue Form ist in
-`server/src/tunnel/rahmen.ts` und `android/app/src/main/kotlin/…/tunnel/Rahmen.kt` (je mit Tests)
-festgehalten und muss in beiden gleich bleiben.
+Kanalnummern für Streams und Sitzungen vergibt der Server (aufsteigend, je Tunnel eigener Zähler,
+nie 0); `0` ist für Steuerrahmen. Ablauf:
+
+1. App öffnet den WebSocket (Bearer-Token), Server schickt `HERAUSFORDERUNG`.
+2. App antwortet mit `HALLO`:
+   ```json
+   {"version":1,"schluessel":"<SPKI, Base64>","signatur":"<ECDSA-SHA256 DER, Base64>",
+    "app":"0.2.0","android":"14","sdk":34,"hersteller":"Google","modell":"Pixel 7",
+    "produkt":"panther","geraet":"panther","adb":"tls","merkmale":["shell_v2","cmd","stat_v2"]}
+   ```
+   Signiert wird `HERAUSFORDERUNG ‖ "rosenweg-debug-hallo"` mit dem Geräteschlüssel. Der Server
+   prüft die Signatur, bildet die Geräte-ID aus dem Schlüssel und antwortet mit `WILLKOMMEN`.
+   Ohne gültiges `HALLO` binnen 10 s schliesst er den Tunnel.
+3. Danach Sitzungen (`ANFRAGE`/`ANTWORT`/`SITZUNG_ENDE`) und Streams (`OEFFNEN` … `ZU`).
+
+**Doppelte Sicherung:** Die App nimmt `OEFFNEN` nur für eine Sitzung an, die sie selbst erlaubt hat
+und die noch nicht beendet ist; sonst antwortet sie sofort mit `ZU`. Damit reicht auch ein fehlerhafter
+oder fremd gesteuerter Server nichts an adbd weiter, ohne dass am Gerät erlaubt wurde. Beim Ausschalten
+oder Trennen des Tunnels verfallen alle Sitzungen.
+
+**Flusssteuerung:** Jede Seite darf je Stream nur so viele `DATEN`-Bytes schicken, wie sie Guthaben
+hat (Start 1 MiB). Wer Daten weitergegeben hat (an adbd bzw. an den adb der Technik), schickt das
+verbrauchte Guthaben mit `GUTHABEN` zurück.
+
+Lebenszeichen über WebSocket-Ping alle 20 s; nach 60 s ohne Antwort gilt der Tunnel als getrennt.
+Die App verbindet sich mit wachsender Pause (1 s … 60 s) neu, solange der Schalter an ist. Die genaue
+Form ist in `server/src/tunnel/rahmen.ts` und `android/app/src/main/kotlin/…/tunnel/Rahmen.kt` (je mit
+Tests) festgehalten und muss in beiden gleich bleiben.
 
 ## Server
 
@@ -167,18 +192,19 @@ Root). Bausteine:
 | `adb/` | ADB-Transport gegenüber dem Technik-adb: `CNXN`, `AUTH` (spielt adbd), `OPEN`/`OKAY`/`WRTE`/`CLSE` ↔ Tunnel-Kanäle |
 | `register/` | SQLite (`/var/lib/rosenweg-debug/register.db`): Geräte-ID → fester Port, Name, letzte Sicht, angemeldete Person |
 | `web/` | Übersicht (Geräteliste, Status, Port, «Bildschirm») und Browser-ADB über WSS |
-| `anmeldung/` | OIDC-Login für das Web (authentik), Prüfung der Geräte-Token (JWKS) |
+| `anmeldung/` | OIDC-Login für das Web (authentik), Prüfung der Geräte-Token (Website `/api/auth/me`) |
 
 **Ports:** Bereich `41000–41999` (in `ct/` einstellbar). Ein Gerät bekommt beim ersten `HALLO`
 den kleinsten freien Port und behält ihn für immer (auch wenn es lange weg war). Freigegeben wird
 ein Port nur von Hand in der Web-Übersicht («Gerät vergessen»). Der Server lauscht auf einem
 Port nur, solange das Gerät verbunden ist; sonst ist der Port zu (Verbindung abgelehnt).
 
-**Geräte-ID:** Die App erzeugt beim ersten Start einen Ed25519-Schlüssel im Android-Keystore; die
-Geräte-ID ist der SHA-256 seines öffentlichen Teils (Base32, 16 Zeichen). Beim `HALLO` signiert die
-App eine Server-Herausforderung, sodass niemand mit fremder ID einen Port «übernehmen» kann. Nach
-einer Neuinstallation gibt es eine neue ID und einen neuen Port (alter Eintrag bleibt, bis die
-Technik ihn vergisst). Ed25519 im Keystore gibt es erst ab Android 13; davor ECDSA P-256.
+**Geräte-ID:** Die App erzeugt beim ersten Start einen ECDSA-P-256-Schlüssel im Android-Keystore
+(nicht exportierbar, geht ab Android 6). Die Geräte-ID sind die ersten 16 Zeichen von
+Base32(SHA-256(SPKI)) (RFC 4648, klein, ohne `=`). Beim `HALLO` signiert die App die
+Server-Herausforderung, sodass niemand mit fremder ID einen Port «übernehmen» kann. Nach einer
+Neuinstallation gibt es eine neue ID und einen neuen Port (alter Eintrag bleibt, bis die Technik ihn
+vergisst).
 
 **Verbindung der Technik (`adb connect ct:41xxx`):**
 
@@ -187,8 +213,9 @@ Technik ihn vergisst). Ed25519 im Keystore gibt es erst ab Android 13; davor ECD
    eine der Signaturen zum Schlüssel passt (Besitznachweis), und bildet den Fingerabdruck
    (MD5, wie Android ihn zeigt).
 3. Der Server **hält die Verbindung an** und schickt `ANFRAGE` an die App (Quell-IP, Fingerabdruck).
-4. Erst nach «Erlauben» antwortet der Server mit `CNXN` (Banner des Geräts). Ab jetzt wird jeder
-   `OPEN` zu einem Tunnel-Kanal. Bei «Ablehnen» oder nach 30 s ohne Antwort schliesst der Server die
+4. Erst nach «Erlauben» antwortet der Server mit `CNXN` (Banner
+   `device::ro.product.name=…;ro.product.model=…;ro.product.device=…;features=…` aus dem `HALLO`,
+   ohne `delayed_ack`). Ab jetzt wird jeder `OPEN` zu einem Tunnel-Stream dieser Sitzung. Bei «Ablehnen» oder nach 30 s ohne Antwort schliesst der Server die
    TCP-Verbindung; adbd hat nie etwas davon gesehen.
 
 Mehrere Technik-Verbindungen gleichzeitig gehen; jede wird einzeln bewilligt.
@@ -201,7 +228,7 @@ Vorgabe: Solange niemand am Gerät erlaubt, wird **nichts** an adbd weitergereic
   `ANFRAGE` aus:
 
   ```json
-  {"art":"adb","quelle":"[2001:db8::12]:53122","fingerabdruck":"A1:B2:…","benutzer":null,"frist":30}
+  {"art":"adb","quelle":"[2001:db8::12]:53122","fingerabdruck":"a1:b2:…","benutzer":null,"frist":30}
   {"art":"bildschirm","quelle":"10.0.20.15","fingerabdruck":null,"benutzer":"Erika Muster (technik)","frist":30}
   ```
 
@@ -221,9 +248,10 @@ Knöpfe stehen direkt in der Benachrichtigung, ein Tipp darauf öffnet den Dialo
 
 **Gerät:** Die App nutzt das Modul `cloud` aus commons-rosenweg (`RosenwegAnmeldeSchirm`,
 `RosenwegAnmeldung.zugangsToken`): Rosenweg-Konto (authentik, öffentlicher Client mit PKCE) oder
-Rosenweg-Karte. Das Zugangs-Token geht beim Tunnel-Aufbau als `Authorization: Bearer` mit; der
-Server prüft Signatur (JWKS von authentik), Aussteller, Ablauf und Zielgruppe bzw. lässt
-Karten-Sitzungen von der Website-API bestätigen. Keine neuen Passwörter oder PINs. Wer angemeldet ist,
+Rosenweg-Karte. Das Zugangs-Token geht beim Tunnel-Aufbau als `Authorization: Bearer` mit. Der
+Server prüft es wie die Telefonanlage über die Website-API `GET /api/auth/me` (gilt für
+authentik-Token und Karten-Sitzungen `rw_app_…` gleich) und merkt sich das Ergebnis höchstens
+5 Minuten. Keine neuen Passwörter oder PINs. Wer angemeldet ist,
 steht in der Übersicht beim Gerät. Läuft das Token ab, holt die App per Refresh-Token ein neues und
 verbindet neu.
 

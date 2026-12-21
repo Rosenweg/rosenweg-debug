@@ -12,8 +12,15 @@ class RahmenTest {
 
     @Test
     fun oeffnenWieImServer() {
-        val r = Rahmen.text(Rahmen.Typ.OEFFNEN, 7, "shell:id")
-        assertArrayEquals(hex("0100000007" + "7368656c6c3a6964"), r.kodieren())
+        val r = Rahmen.oeffnen(7, 2, "shell:id")
+        assertArrayEquals(hex("0100000007" + "00000002" + "7368656c6c3a6964"), r.kodieren())
+        assertEquals(2L to "shell:id", Rahmen.dekodieren(r.kodieren()).oeffnenLesen())
+    }
+
+    @Test
+    fun neueTypen() {
+        assertEquals(Rahmen.Typ.SITZUNG_ENDE, Rahmen.dekodieren(hex("1200000004")).typ)
+        assertEquals(Rahmen.Typ.HERAUSFORDERUNG, Rahmen.dekodieren(hex("2300000000")).typ)
     }
 
     @Test
