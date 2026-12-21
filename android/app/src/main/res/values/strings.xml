@@ -33,8 +33,8 @@
     <string name="adb_5555">Port 5555 (einmal per USB einrichten)</string>
 
     <string name="grenzen_titel">Gut zu wissen</string>
-    <string name="grenze_wlan">Drahtlos-Debugging geht nur im WLAN. Bei einem Netzwechsel schaltet Android es aus.</string>
-    <string name="grenze_kein_wlan">Gerade kein WLAN: Die Technik kann sich erst wieder verbinden, wenn das Gerät im WLAN ist.</string>
+    <string name="grenze_wlan">Das Gerät muss nicht im Rosenweg-Netz sein: Die Verbindung zur Technik läuft über das Internet. Drahtlos-Debugging braucht aber irgendein WLAN; bei einem WLAN-Wechsel schaltet Android es aus.</string>
+    <string name="grenze_kein_wlan">Gerade kein WLAN (nur LAN oder Mobilfunk): Die Technik kann sich erst verbinden, wenn das Gerät in einem WLAN ist.</string>
     <string name="grenze_5555">Auf diesem Gerät (Android 8 bis 10) muss die Technik nach jedem Neustart einmal per USB «adb tcpip 5555» ausführen.</string>
     <string name="grenze_bewilligen">Jede Verbindung der Technik müssen Sie hier am Gerät erlauben. Ohne Antwort wird sie nach 30 Sekunden abgelehnt.</string>
     <string name="grenze_entwickler">Die Entwickleroptionen müssen eingeschaltet sein.</string>

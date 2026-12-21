@@ -31,34 +31,47 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
 
     override fun getDeviceName(): String = "Rosenweg Debug"
 
-    /** Verbindet, falls noch nicht verbunden. Ueber welchen Weg, steht danach in [weg]. */
+    /**
+     * Verbindet, falls noch nicht verbunden. Ueber welchen Weg, steht danach in [weg]. Wirft nie: jeder
+     * Fehler von libadb (auch InterruptedException und Laufzeitfehler) wird zu einem [Ergebnis], sonst
+     * stuerzt der Dienst ab (Xoro-Tablet, 21.12.2026).
+     */
     @Synchronized
     fun verbinden(c: Context): Ergebnis {
         if (isConnected) return Ergebnis.VERBUNDEN
         if (AdbWeg.diesesGeraet() == AdbWeg.DRAHTLOS) {
-            try {
-                if (connectTls(c, ZEIT_MS)) {
-                    weg = AdbWeg.DRAHTLOS
-                    return Ergebnis.VERBUNDEN
+            val port = AdbSuche.port(c, SUCHE_MS)
+            if (port > 0) {
+                when (val e = versuchen(port)) {
+                    Ergebnis.VERBUNDEN -> {
+                        weg = AdbWeg.DRAHTLOS
+                        return e
+                    }
+                    Ergebnis.KOPPLUNG_NOETIG -> return e
+                    Ergebnis.NICHT_ERREICHBAR -> Unit
                 }
-            } catch (e: AdbPairingRequiredException) {
-                android.util.Log.i(TAG, "Kopplung noetig", e)
-                return Ergebnis.KOPPLUNG_NOETIG
-            } catch (e: IOException) {
-                android.util.Log.i(TAG, "Drahtlos-Debugging nicht erreichbar", e)
-            }
-        }
-        return try {
-            if (connect(LOCALHOST, AdbWeg.PORT_5555)) {
-                weg = AdbWeg.TCP_5555
-                Ergebnis.VERBUNDEN
             } else {
-                Ergebnis.NICHT_ERREICHBAR
+                android.util.Log.i(TAG, "Drahtlos-Debugging: kein Port per mDNS gefunden")
             }
-        } catch (e: IOException) {
-            android.util.Log.i(TAG, "Port 5555 nicht erreichbar", e)
-            Ergebnis.NICHT_ERREICHBAR
         }
+        return versuchen(AdbWeg.PORT_5555).also { if (it == Ergebnis.VERBUNDEN) weg = AdbWeg.TCP_5555 }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // libadb wirft auch Laufzeitfehler; die duerfen den Dienst nicht beenden
+    private fun versuchen(port: Int): Ergebnis = try {
+        if (connect(LOCALHOST, port)) Ergebnis.VERBUNDEN else Ergebnis.NICHT_ERREICHBAR
+    } catch (e: AdbPairingRequiredException) {
+        android.util.Log.i(TAG, "Kopplung noetig (Port $port)", e)
+        Ergebnis.KOPPLUNG_NOETIG
+    } catch (e: InterruptedException) {
+        android.util.Log.i(TAG, "Port $port: Zeit abgelaufen", e)
+        Ergebnis.NICHT_ERREICHBAR
+    } catch (e: IOException) {
+        android.util.Log.i(TAG, "Port $port nicht erreichbar", e)
+        Ergebnis.NICHT_ERREICHBAR
+    } catch (e: RuntimeException) {
+        android.util.Log.w(TAG, "Port $port: Fehler in libadb", e)
+        Ergebnis.NICHT_ERREICHBAR
     }
 
     /** Weg der aktuellen Verbindung (nur gueltig, solange verbunden). */
@@ -67,11 +80,35 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
 
     fun koppeln(port: Int, code: String): Boolean = pair(LOCALHOST, port, code)
 
-    fun oeffnen(dienst: String): AdbStream = openStream(dienst)
+    /** Stream zu adbd; jeder Fehler kommt als IOException (die faengt der Tunnel). */
+    @Suppress("TooGenericExceptionCaught")
+    fun oeffnen(dienst: String): AdbStream = try {
+        openStream(dienst)
+    } catch (e: InterruptedException) {
+        throw IOException("adbd antwortet nicht", e)
+    } catch (e: RuntimeException) {
+        throw IOException(e.message ?: "adbd", e)
+    }
 
     /** Kurzer Shell-Befehl, Ausgabe als Text (fuer pm grant u. ae.). */
     fun shell(befehl: String): String = oeffnen("shell:$befehl").use { s ->
-        s.openInputStream().bufferedReader().readText()
+        allesLesen(s.openInputStream().bufferedReader())
+    }
+
+    /** Liest bis zum Ende; libadb meldet das Ende der Shell als «Stream closed» statt mit -1. */
+    private fun allesLesen(leser: java.io.Reader): String {
+        val aus = StringBuilder()
+        val puffer = CharArray(PUFFER)
+        try {
+            var n = leser.read(puffer)
+            while (n >= 0) {
+                aus.appendRange(puffer, 0, n)
+                n = leser.read(puffer)
+            }
+        } catch (e: IOException) {
+            android.util.Log.d(TAG, "Shell zu", e)
+        }
+        return aus.toString()
     }
 
     fun trennen() {
@@ -87,6 +124,8 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
         private const val TAG = "AdbVerbindung"
         private const val LOCALHOST = "127.0.0.1"
         private const val ZEIT_MS = 10_000L
+        private const val SUCHE_MS = 15_000L
+        private const val PUFFER = 4096
 
         @Volatile private var einzige: AdbVerbindung? = null
 
