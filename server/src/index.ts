@@ -44,6 +44,7 @@ const server = appErstellen({
   adbName: konfig.adbName,
   webVerzeichnis: konfig.webVerzeichnis,
   protokoll,
+  vertrauteProxys: konfig.vertrauteProxys,
 });
 
 server.listen({ port: konfig.httpPort, host: konfig.httpAdresse, ipv6Only: false }, () => {

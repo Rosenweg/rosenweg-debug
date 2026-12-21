@@ -25,6 +25,8 @@ export interface Konfig {
   /** Frist für die Bewilligung am Gerät in Sekunden. */
   bewilligungFrist: number;
   datenVerzeichnis: string;
+  /** Adressen der Edge-Traefik; nur ihnen wird X-Real-Ip/X-Forwarded-For geglaubt. */
+  vertrauteProxys: string[];
   /** Verzeichnis der gebauten Web-Seiten (dist/statisch). */
   webVerzeichnis: string;
 }
@@ -59,6 +61,7 @@ export function konfigLesen(webVorgabe = new URL("./statisch/", import.meta.url)
     anmeldungUrl: text("RW_DEBUG_ANMELDUNG_URL", "https://www.rosenweg4303.ch/api/auth/me"),
     bewilligungFrist: zahl("RW_DEBUG_BEWILLIGUNG_FRIST", 30),
     datenVerzeichnis: text("RW_DEBUG_DATEN", "/var/lib/rosenweg-debug"),
+    vertrauteProxys: text("RW_DEBUG_PROXYS", "100.64.2.40").split(",").map((a) => a.trim()).filter(Boolean),
     webVerzeichnis: text("RW_DEBUG_WEB", webVorgabe),
   };
   if (k.portVon > k.portBis || k.portVon < 1024 || k.portBis > 65535) {

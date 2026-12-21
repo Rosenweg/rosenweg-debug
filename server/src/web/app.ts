@@ -23,6 +23,8 @@ export interface AppOptionen {
   adbName: string;
   webVerzeichnis: string;
   protokoll: (meldung: string) => void;
+  /** Nur von diesen Adressen (Edge-Traefik) gelten X-Real-Ip/X-Forwarded-For. */
+  vertrauteProxys?: string[];
 }
 
 const ARTEN: Record<string, string> = {
@@ -45,11 +47,21 @@ const SICHERHEIT = {
     "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'none'",
 };
 
-/** Quelle eines HTTP-Aufrufs: X-Forwarded-For von Traefik, sonst die Socket-Adresse. */
-function httpQuelle(req: IncomingMessage): string {
-  const xff = req.headers["x-forwarded-for"];
-  const erste = (Array.isArray(xff) ? xff[0] : xff)?.split(",")[0]?.trim();
-  if (erste) return quelleText(erste, undefined).replace(/:0$/, "");
+/**
+ * Quelle eines HTTP-Aufrufs. X-Real-Ip/X-Forwarded-For nur, wenn die Verbindung
+ * von einem vertrauten Proxy (Edge-Traefik) kommt; sonst die Socket-Adresse, damit
+ * niemand im Netz die in der Bewilligung angezeigte Quelle fälschen kann.
+ */
+export function httpQuelle(req: IncomingMessage, vertraut: readonly string[] = []): string {
+  const von = (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+  if (vertraut.includes(von)) {
+    const kopf = (n: string) => {
+      const w = req.headers[n];
+      return (Array.isArray(w) ? w[0] : w)?.split(",")[0]?.trim();
+    };
+    const echt = kopf("x-real-ip") || kopf("x-forwarded-for");
+    if (echt) return quelleText(echt, undefined).replace(/:0$/, "");
+  }
   return quelleText(req.socket.remoteAddress, req.socket.remotePort);
 }
 
@@ -163,7 +175,7 @@ export function appErstellen(o: AppOptionen): Server {
         (person) => {
           if (!person) return ablehnen(401, "Unauthorized");
           wss.handleUpgrade(req, socket, kopf, (ws: WebSocket) => {
-            o.verwaltung.tunnelAnnehmen(ws, person, httpQuelle(req));
+            o.verwaltung.tunnelAnnehmen(ws, person, httpQuelle(req, o.vertrauteProxys));
           });
         },
         (f: unknown) => {
@@ -185,7 +197,7 @@ export function appErstellen(o: AppOptionen): Server {
         const sitzung = o.verwaltung.browserSitzung(
           id,
           { senden: (b) => ws.send(b), schliessen: () => ws.close(1000) },
-          httpQuelle(req),
+          httpQuelle(req, o.vertrauteProxys),
           benutzer,
         );
         if (!sitzung) return ws.close(1011, "Gerät nicht verbunden");
