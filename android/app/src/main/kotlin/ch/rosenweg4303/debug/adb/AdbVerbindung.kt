@@ -71,15 +71,29 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
     @Synchronized
     fun lanWegEinschalten(): Boolean {
         if (weg != AdbWeg.DRAHTLOS || portOffen(AdbWeg.PORT_5555)) return false
-        return try {
-            oeffnen("tcpip:${AdbWeg.PORT_5555}").use { allesLesen(it.openInputStream().bufferedReader()) }
-            android.util.Log.i(TAG, "adbd auf Port ${AdbWeg.PORT_5555} geschaltet")
-            trennen()
-            true
-        } catch (e: IOException) {
-            android.util.Log.w(TAG, "Port ${AdbWeg.PORT_5555} nicht eingeschaltet", e)
-            false
+        // adbd startet nach «tcpip» neu und reisst die Verbindung ab; libadb merkt das nicht immer und
+        // wartet dann ewig (Samsung, Android 17, 21.12.2026: Dienst hing nach der Kopplung). Darum in
+        // eigenem Faden mit Frist, danach die ganze Verbindung verwerfen statt darauf zu warten.
+        val faden = Thread({
+            try {
+                oeffnen("tcpip:${AdbWeg.PORT_5555}").use { allesLesen(it.openInputStream().bufferedReader()) }
+            } catch (e: IOException) {
+                android.util.Log.d(TAG, "tcpip", e)
+            }
+        }, "adb-tcpip").apply {
+            isDaemon = true
+            start()
         }
+        faden.join(TCPIP_MS)
+        var offen = false
+        val bis = System.currentTimeMillis() + TCPIP_MS
+        while (!offen && System.currentTimeMillis() < bis) {
+            offen = portOffen(AdbWeg.PORT_5555)
+            if (!offen) Thread.sleep(PORT_PRUEFEN_MS.toLong())
+        }
+        android.util.Log.i(TAG, if (offen) "adbd auf Port ${AdbWeg.PORT_5555} geschaltet" else "Port ${AdbWeg.PORT_5555} bleibt zu")
+        verwerfen(this)
+        return offen
     }
 
     /** Lauscht adbd lokal auf [port]? (Kurzer Verbindungsversuch, ohne ADB-Anmeldung.) */
@@ -160,11 +174,25 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
         private const val SUCHE_MS = 15_000L
         private const val PUFFER = 4096
         private const val PORT_PRUEFEN_MS = 500
+        private const val TCPIP_MS = 3_000L
 
         @Volatile private var einzige: AdbVerbindung? = null
 
         @Synchronized
         fun von(c: Context): AdbVerbindung =
             einzige ?: AdbVerbindung(AdbSchluessel.laden(c.applicationContext)).also { einzige = it }
+
+        /**
+         * Verbindung wegwerfen, die vielleicht in libadb haengt: Der naechste [von] baut eine neue.
+         * Das Trennen der alten laeuft in eigenem Faden, damit ein Haenger niemanden aufhaelt.
+         */
+        @Synchronized
+        fun verwerfen(alt: AdbVerbindung) {
+            if (einzige === alt) einzige = null
+            Thread({ alt.trennen() }, "adb-trennen").apply {
+                isDaemon = true
+                start()
+            }
+        }
     }
 }

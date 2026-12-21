@@ -46,7 +46,8 @@ object Kopplung {
         if (mdns == null) {
             mdns = AdbMdns(app, AdbMdns.SERVICE_TYPE_TLS_PAIRING) { _, p ->
                 port = p
-                if (p > 0) zeigen(app, app.getString(R.string.kopplung_bereit))
+                // Nach [beenden] keine spaete Meldung mehr (sonst bleibt die Benachrichtigung nach der Kopplung stehen)
+                if (p > 0 && mdns != null) zeigen(app, app.getString(R.string.kopplung_bereit))
             }.also { it.start() }
         }
         zeigen(app, app.getString(R.string.kopplung_suche))

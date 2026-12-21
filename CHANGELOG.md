@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.1.6
+
+- Hänger nach der Kopplung behoben (Samsung, Android 17): Beim Umschalten auf Port 5555 startet
+  adbd neu; libadb wartete dann ewig, der Dienst prüfte nichts mehr und zeigte weiter «noch nicht
+  gekoppelt». Jetzt mit Frist in eigenem Faden, danach wird die alte Verbindung verworfen und neu
+  über Port 5555 verbunden.
+- Kopplungs-Benachrichtigung verschwindet nach erfolgreicher Kopplung (eine späte mDNS-Meldung
+  zeigte sie wieder an).
+- Texte nennen den Samsung-Namen «Debugging über WLAN» und sagen, dass man den Code merken und in
+  der heruntergezogenen Benachrichtigung eingeben muss.
+
 ## 0.1.5
 
 - Geführte Einrichtung: Karte «Einrichtung (x von n erledigt)» mit den offenen Schritten und je
