@@ -49,6 +49,9 @@
     src: "{{ rw_debug_quelle }}"
     dest: "{{ rw_debug_verzeichnis }}/"
     delete: true
+    # als root verbunden: kein sudo im CT; ssh-Optionen des Inventars (z. B. Sprung ueber pve2) mitnehmen
+    rsync_path: rsync
+    use_ssh_args: true
     rsync_opts: ["--include=package.json", "--include=package-lock.json", "--include=dist/***", "--exclude=*"]
   notify: Dienst neu starten
 
@@ -63,7 +66,9 @@
     src: umgebung.j2
     dest: /etc/rosenweg-debug/umgebung
     mode: "0640"
+    owner: root
     group: "{{ rw_debug_benutzer }}"
+  diff: false  # enthält Geheimnisse (OIDC, Sitzungsschlüssel)
   notify: Dienst neu starten
 
 - name: systemd-Dienst

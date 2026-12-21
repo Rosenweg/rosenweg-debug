@@ -13,7 +13,17 @@
     <string name="stand_titel">Stand</string>
     <string name="stand_tunnel">Verbindung zum Server</string>
     <string name="stand_port">Port</string>
+    <string name="stand_weg">Weg zu ADB</string>
     <string name="stand_adb">ADB auf dem Gerät</string>
+    <string name="tunnel_nicht_angemeldet">nicht angemeldet</string>
+    <string name="adb_unbekannt">–</string>
+    <string name="adb_verbinde">verbindet …</string>
+    <string name="adb_bereit">bereit</string>
+    <string name="adb_kopplung_noetig">noch nicht gekoppelt</string>
+    <string name="adb_drahtlos_aus">Drahtlos-Debugging ist aus</string>
+    <string name="adb_nicht_erreichbar">nicht erreichbar</string>
+    <string name="adb_5555_zu">Port 5555 zu – einmal per USB «adb tcpip 5555»</string>
+    <string name="entwickleroptionen">Entwickleroptionen öffnen</string>
     <string name="tunnel_aus">aus</string>
     <string name="tunnel_verbinde">verbindet …</string>
     <string name="tunnel_verbunden">verbunden</string>
@@ -28,7 +38,33 @@
     <string name="grenze_5555">Auf diesem Gerät (Android 8 bis 10) muss die Technik nach jedem Neustart einmal per USB «adb tcpip 5555» ausführen.</string>
     <string name="grenze_bewilligen">Jede Verbindung der Technik müssen Sie hier am Gerät erlauben. Ohne Antwort wird sie nach 30 Sekunden abgelehnt.</string>
     <string name="grenze_entwickler">Die Entwickleroptionen müssen eingeschaltet sein.</string>
-    <string name="geruest_hinweis">Vorabversion: Die Verbindung zum Server folgt in einer der nächsten Versionen.</string>
+
+    <!-- Kopplung (Android 11+) -->
+    <string name="kopplung_anleitung">Einmal nötig: In den Entwickleroptionen «Drahtlos-Debugging» einschalten, dann «Gerät über Kopplungscode koppeln» antippen und den Code in der Benachrichtigung von Rosenweg Debug eingeben.</string>
+    <string name="kopplung_starten">Koppeln</string>
+    <string name="kopplung_titel">Rosenweg Debug koppeln</string>
+    <string name="kopplung_suche">Tippen Sie in «Drahtlos-Debugging» auf «Gerät über Kopplungscode koppeln».</string>
+    <string name="kopplung_bereit">Kopplungscode bereit? Hier eingeben.</string>
+    <string name="kopplung_code">Sechsstelliger Code</string>
+    <string name="kopplung_eingeben">Code eingeben</string>
+    <string name="kopplung_laeuft">Kopple …</string>
+    <string name="kopplung_fehler">Kopplung hat nicht geklappt. Bitte den neuen Code eingeben.</string>
+    <string name="kopplung_kein_dienst">Der Kopplungsdialog ist noch nicht offen. Bitte zuerst «Gerät über Kopplungscode koppeln» antippen.</string>
+
+    <!-- Bewilligung -->
+    <string name="anfrage_titel">Technik möchte sich verbinden</string>
+    <string name="anfrage_art_adb">Verbindung mit adb (Shell, Logs, Installieren)</string>
+    <string name="anfrage_art_bildschirm">Bildschirm ansehen und bedienen (Browser)</string>
+    <string name="anfrage_quelle">Von: %1$s</string>
+    <string name="anfrage_benutzer">Person: %1$s</string>
+    <string name="anfrage_fingerabdruck">Schlüssel: %1$s</string>
+    <string name="anfrage_rest">Ohne Antwort abgelehnt in %1$d s</string>
+    <string name="erlauben">Erlauben</string>
+    <string name="ablehnen">Ablehnen</string>
+    <string name="verlauf_titel">Letzte Anfragen</string>
+    <string name="verlauf_erlaubt">erlaubt</string>
+    <string name="verlauf_abgelehnt">abgelehnt</string>
+    <string name="verlauf_verfallen">verfallen</string>
 
     <!-- Benachrichtigungen -->
     <string name="kanal_freigabe">Freigabe</string>

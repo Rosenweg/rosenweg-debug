@@ -18,9 +18,11 @@ class Rahmen(val typ: Typ, val kanal: Long, val daten: ByteArray = ByteArray(0))
         ZU(0x05),
         ANFRAGE(0x10),
         ANTWORT(0x11),
+        SITZUNG_ENDE(0x12),
         HALLO(0x20),
         WILLKOMMEN(0x21),
         ZUSTAND(0x22),
+        HERAUSFORDERUNG(0x23),
         ;
 
         companion object {
@@ -39,6 +41,13 @@ class Rahmen(val typ: Typ, val kanal: Long, val daten: ByteArray = ByteArray(0))
         putInt(kanal.toInt())
         put(daten)
     }.array()
+
+    /** Sitzung und Dienstname eines OEFFNEN-Rahmens. */
+    fun oeffnenLesen(): Pair<Long, String> {
+        if (typ != Typ.OEFFNEN || daten.size < 5) throw RahmenFehler("kein OEFFNEN-Rahmen")
+        val sitzung = ByteBuffer.wrap(daten).order(ByteOrder.BIG_ENDIAN).int.toLong() and MAX_KANAL
+        return sitzung to String(daten, 4, daten.size - 4, Charsets.UTF_8)
+    }
 
     /** u32-Wert eines GUTHABEN-Rahmens. */
     fun guthaben(): Long {
@@ -71,6 +80,14 @@ class Rahmen(val typ: Typ, val kanal: Long, val daten: ByteArray = ByteArray(0))
         }
 
         fun text(typ: Typ, kanal: Long, s: String) = Rahmen(typ, kanal, s.toByteArray(Charsets.UTF_8))
+
+        /** OEFFNEN: u32 Sitzung + UTF-8-Dienstname. */
+        fun oeffnen(kanal: Long, sitzung: Long, dienst: String): Rahmen {
+            require(sitzung in 1..MAX_KANAL) { "Sitzung ausserhalb u32" }
+            val d = dienst.toByteArray(Charsets.UTF_8)
+            val b = ByteBuffer.allocate(4 + d.size).order(ByteOrder.BIG_ENDIAN).putInt(sitzung.toInt()).put(d).array()
+            return Rahmen(Typ.OEFFNEN, kanal, b)
+        }
     }
 }
 

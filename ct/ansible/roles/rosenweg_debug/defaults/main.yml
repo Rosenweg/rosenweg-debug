@@ -10,7 +10,19 @@ rw_debug_quelle: "{{ playbook_dir }}/../../server/"
 rw_debug_http_port: 8080
 rw_debug_port_von: 41000
 rw_debug_port_bis: 41999
+rw_debug_adb_adresse: "::"
+rw_debug_oeffentliche_url: https://debug.rosenweg4303.ch
+# Nur intern (UDM-DNS A .72 / AAAA ::72); debug.rosenweg4303.ch zeigt auf die Edge.
+rw_debug_adb_name: debug-adb.rosenweg4303.ch
+# Prüfung der Geräte-Token (authentik- und Karten-Token) über die Webseite
+rw_debug_anmeldung_url: https://www.rosenweg4303.ch/api/auth/me
 rw_debug_authentik_issuer: https://auth.rosenweg4303.ch/application/o/rosenweg-debug/
+rw_debug_oidc_client_id: rosenweg-debug
+# Geheimnisse: hier absichtlich leer. Sie kommen per ansible-vault (Geheimnisse aus CT 128) oder
+# --extra-vars und stehen nie im Repo. Ohne sie bleibt die Web-Übersicht aus (Seiten melden 503),
+# Tunnel und ADB-Ports laufen trotzdem. Sitzungsschlüssel: mindestens 32 Zeichen, z. B. openssl rand -hex 32.
+rw_debug_oidc_client_secret: ""
+rw_debug_sitzung_schluessel: ""
 rw_debug_gruppen: [technik]
 rw_debug_bewilligung_frist: 30
 
@@ -18,10 +30,21 @@ rw_debug_bewilligung_frist: 30
 rw_debug_http_netze_v4: [100.64.0.0/10]
 rw_debug_http_netze_v6: []
 
-# Wer darf auf die ADB-Ports. Entscheid 20.12.2026: ganzes GBT ausser Guest-Netz, IPv4 und IPv6 –
-# die Netzlisten setzt Stefan nach Rueckfrage. Bis dahin nur WireGuard-VPN und Management.
-rw_debug_adb_netze_v4: [192.168.2.0/24, 100.64.0.0/10]
-rw_debug_adb_netze_v6: []
-# Ausdruecklich gesperrt, auch wenn ein Obernetz oben erlaubt ist (Guest-Netz, v4 und v6)
-rw_debug_adb_gesperrt_v4: []
-rw_debug_adb_gesperrt_v6: []
+# Wer darf auf die ADB-Ports: alle Rosenweg-GBT-Netze ausser Guest, IPv4 und IPv6 (Entscheid Stefan
+# 20./21.12.2026). Netze aus der UDM gelesen am 21.12.2026 (networkconf): alle «corporate»-Netze liegen
+# in 100.64.0.0/16, ihre IPv6-Netze (Prefix Delegation) in 2a02:16a:1400::/56; dazu die beiden
+# WireGuard-Netze der UDM. Guest = «Rosenweg-Guest» VLAN 8: 192.168.2.0/24 und 2a02:16a:1400:10::/64 –
+# ausdruecklich gesperrt (gilt vor den Freigaben). Jede Verbindung muss zusaetzlich am Geraet bewilligt werden.
+rw_debug_adb_netze_v4:
+  - 100.64.0.0/16      # RK-/RWx-Clients, -Technik, -Dienste, Inter-Building
+  - 192.168.9.0/24     # Rosenweg Wireguard Client
+  - 192.168.14.0/24    # One-Click VPN
+rw_debug_adb_netze_v6:
+  - 2a02:16a:1400::/56 # alle pd-Netze der UDM
+rw_debug_adb_gesperrt_v4:
+  - 192.168.2.0/24     # Rosenweg-Guest
+rw_debug_adb_gesperrt_v6:
+  - 2a02:16a:1400:10::/64 # Rosenweg-Guest
+
+# Edge-Traefik (CT 245); nur ihr wird X-Real-Ip/X-Forwarded-For geglaubt.
+rw_debug_proxys: [100.64.2.40]

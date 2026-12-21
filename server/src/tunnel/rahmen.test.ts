@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { dekodieren, guthaben, guthabenLesen, kodieren, MAX_DATEN, RahmenFehler, START_GUTHABEN, text, Typ } from "./rahmen.js";
+import { dekodieren, guthaben, guthabenLesen, kodieren, MAX_DATEN, oeffnen, oeffnenLesen, RahmenFehler, START_GUTHABEN, Typ } from "./rahmen.js";
 
 /** Gemeinsame Testvektoren mit android/…/tunnel/RahmenTest.kt – beide müssen gleich bleiben. */
 const hex = (s: string) => Uint8Array.from(Buffer.from(s, "hex"));
 
 describe("Rahmen", () => {
   it("OEFFNEN wie in der App", () => {
-    expect(kodieren(text(Typ.OEFFNEN, 7, "shell:id"))).toEqual(hex("0100000007" + "7368656c6c3a6964"));
+    const b = kodieren(oeffnen(7, 2, "shell:id"));
+    expect(b).toEqual(hex("0100000007" + "00000002" + "7368656c6c3a6964"));
+    expect(oeffnenLesen(dekodieren(b))).toEqual({ sitzung: 2, dienst: "shell:id" });
+  });
+
+  it("neue Typen", () => {
+    expect(dekodieren(hex("1200000004")).typ).toBe(Typ.SITZUNG_ENDE);
+    expect(dekodieren(hex("2300000000")).typ).toBe(Typ.HERAUSFORDERUNG);
   });
 
   it("GUTHABEN wie in der App", () => {

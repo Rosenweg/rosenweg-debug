@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rosenweg Debug</title>
+    <link rel="stylesheet" href="./src/stil.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Rosenweg Debug</h1>
+      <span id="ich"></span>
+      <a href="/abmelden">Abmelden</a>
+    </header>
+    <main>
+      <p class="hinweis">
+        Jede Verbindung (adb oder Bildschirm) muss am Gerät erlaubt werden. Ohne Antwort wird sie nach
+        30&nbsp;Sekunden abgelehnt.
+      </p>
+      <table id="geraete">
+        <thead>
+          <tr>
+            <th>Gerät</th>
+            <th>Stand</th>
+            <th>ADB</th>
+            <th>Freigegeben von</th>
+            <th>Zuletzt</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="leer" hidden>Noch keine Geräte.</p>
+    </main>
+    <script type="module" src="./src/liste.ts"></script>
+  </body>
+</html>

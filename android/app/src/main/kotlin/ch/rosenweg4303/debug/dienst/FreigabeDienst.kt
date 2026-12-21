@@ -13,6 +13,10 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import ch.rosenweg4303.debug.R
+import ch.rosenweg4303.debug.adb.AdbVerbindung
+import ch.rosenweg4303.debug.adb.Selbstrechte
+import ch.rosenweg4303.debug.geraet.AdbWeg
+import ch.rosenweg4303.debug.tunnel.Tunnel
 import ch.rosenweg4303.debug.ui.HauptActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,16 +26,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Vordergrund-Dienst der Freigabe (Typ specialUse, docs/play-richtlinien.md). Laeuft, solange der
- * grosse Schalter an ist. Haelt spaeter den Tunnel zum Server und die ADB-Verbindung zu adbd
- * (Etappen 2 und 3); im Geruest nur Zustand und Dauer-Benachrichtigung.
+ * grosse Schalter an ist. Haelt den Tunnel zum Server und die ADB-Verbindung zu adbd; prueft diese
+ * alle 30 s bzw. auf Anstoss und schaltet das Drahtlos-Debugging wieder ein, wenn die App es darf.
  */
 class FreigabeDienst : Service() {
 
     private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var beobachter: Job? = null
+    private var tunnel: Tunnel? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,6 +61,10 @@ class FreigabeDienst : Service() {
         }
         ServiceCompat.startForeground(this, BENACHRICHTIGUNG, benachrichtigung(null), typ)
         Freigabe.setzen { it.copy(an = true, tunnel = Freigabe.Tunnel.VERBINDE) }
+        if (tunnel == null) {
+            tunnel = Tunnel(this).also { it.starten() }
+            bereich.launch { adbPruefen() }
+        }
         if (beobachter == null) {
             beobachter = bereich.launch {
                 Freigabe.zustand.map { it.port }.distinctUntilChanged().collect { port ->
@@ -66,9 +79,46 @@ class FreigabeDienst : Service() {
     }
 
     override fun onDestroy() {
+        tunnel?.beenden()
+        tunnel = null
         bereich.cancel()
-        Freigabe.setzen { it.copy(an = false, tunnel = Freigabe.Tunnel.AUS) }
+        AdbVerbindung.von(this).trennen()
+        Freigabe.setzen { it.copy(an = false, tunnel = Freigabe.Tunnel.AUS, port = null) }
         super.onDestroy()
+    }
+
+    /** ADB-Verbindung herstellen und halten; Aenderungen an den Server melden. */
+    private suspend fun adbPruefen() {
+        val c = applicationContext
+        var gemeldet: Freigabe.Adb? = null
+        while (bereich.isActive) {
+            val neu = withContext(Dispatchers.IO) { adbStand(c) }
+            Freigabe.setzen { it.copy(adb = neu) }
+            if (neu != gemeldet) {
+                tunnel?.adbZustandMelden(Tunnel.adbText(neu))
+                gemeldet = neu
+            }
+            withTimeoutOrNull(PRUEFEN_MS) { Freigabe.neuPruefen.receive() }
+        }
+    }
+
+    private suspend fun adbStand(c: Context): Freigabe.Adb {
+        val adb = AdbVerbindung.von(c)
+        if (adb.isConnected) return if (adb.weg == AdbWeg.DRAHTLOS) Freigabe.Adb.BEREIT_DRAHTLOS else Freigabe.Adb.BEREIT_5555
+        if (Freigabe.zustand.value.adb == Freigabe.Adb.UNBEKANNT) Freigabe.setzen { it.copy(adb = Freigabe.Adb.VERBINDE) }
+        if (Selbstrechte.drahtlosEinschalten(c)) delay(DRAHTLOS_START_MS)
+        return when (adb.verbinden(c)) {
+            AdbVerbindung.Ergebnis.VERBUNDEN -> {
+                Selbstrechte.holen(c, adb)
+                if (adb.weg == AdbWeg.DRAHTLOS) Freigabe.Adb.BEREIT_DRAHTLOS else Freigabe.Adb.BEREIT_5555
+            }
+            AdbVerbindung.Ergebnis.KOPPLUNG_NOETIG -> Freigabe.Adb.KOPPLUNG_NOETIG
+            AdbVerbindung.Ergebnis.NICHT_ERREICHBAR -> when {
+                AdbWeg.diesesGeraet() == AdbWeg.TCP_5555 -> Freigabe.Adb.NICHT_ERREICHBAR
+                !Selbstrechte.drahtlosAn(c) -> Freigabe.Adb.DRAHTLOS_AUS
+                else -> Freigabe.Adb.NICHT_ERREICHBAR
+            }
+        }
     }
 
     private fun benachrichtigung(port: Int?): Notification {
@@ -96,6 +146,8 @@ class FreigabeDienst : Service() {
         const val KANAL_ANFRAGEN = "anfragen"
         private const val BENACHRICHTIGUNG = 1
         private const val AKTION_AUS = "ch.rosenweg4303.debug.AUS"
+        private const val PRUEFEN_MS = 30_000L
+        private const val DRAHTLOS_START_MS = 1_500L
 
         fun kanaeleAnlegen(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java) ?: return

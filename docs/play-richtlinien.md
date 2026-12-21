@@ -43,10 +43,10 @@ Kein Start beim Hochfahren (`RECEIVE_BOOT_COMPLETED` wird nicht verwendet), kein
 | Berechtigung | Wozu | Play |
 |---|---|---|
 | `INTERNET` | Tunnel zum Server, Verbindung zu adbd auf `localhost` | normal |
-| `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | WLAN-Zustand für den Hinweis «Drahtlos-Debugging geht nur im WLAN» | normal |
+| `ACCESS_NETWORK_STATE` | WLAN-Zustand für den Hinweis «Drahtlos-Debugging geht nur im WLAN» | normal |
 | `CHANGE_WIFI_MULTICAST_STATE` | mDNS-Suche nach `_adb-tls-pairing`/`_adb-tls-connect` (`NsdManager`) | normal |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | siehe oben | Deklaration nötig |
-| `POST_NOTIFICATIONS` (Android 13+) | Dauer-Benachrichtigung, Eingabe des Kopplungscodes, Bewilligungs-Anfragen | Laufzeit-Abfrage |
+| `POST_NOTIFICATIONS` (Android 13+) | Dauer-Benachrichtigung, Eingabe des Kopplungscodes, Bewilligungs-Anfragen («Erlauben» ab Android 12 nur entsperrt) | Laufzeit-Abfrage |
 | `WRITE_SECURE_SETTINGS` | nur `adb_wifi_enabled` setzen, um Drahtlos-Debugging beim Einschalten bzw. nach WLAN-Wechsel wieder einzuschalten. Wird nie über Play erteilt, sondern einmal über die eigene ADB-Verbindung (`pm grant`), mit Wissen der Nutzer:in | Entwickler-Berechtigung, kein Formular |
 
 Nicht verwendet: `USE_FULL_SCREEN_INTENT` (ab Android 14 nur noch für Wecker und Anrufe; Bewilligungen kommen als Heads-up-Benachrichtigung mit Knöpfen), Bedienungshilfen (`AccessibilityService`), `MediaProjection`, Standort,
