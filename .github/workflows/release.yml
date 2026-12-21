@@ -1,0 +1,27 @@
+# Release: VERSION_NAME in android/gradle.properties hochzaehlen, mergen, dann diesen Workflow
+# starten (gh workflow run release.yml). Gibt es v<VERSION_NAME> schon, passiert nichts. Sonst baut
+# der gemeinsame Workflow die Release-APK, signiert sie mit dem Rosenweg-Schluessel (Org-Secrets),
+# prueft Signatur/Paket/Version, legt das Release an und startet apps.yml (-> Katalog und /apps).
+# ./gradlew im Wurzelordner reicht an android/ weiter. Mehr: Rosenweg/Website android-release.yml.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [android/gradle.properties]
+
+permissions:
+  contents: write
+  actions: write
+  packages: read
+
+jobs:
+  release:
+    uses: Rosenweg/Website/.github/workflows/android-release.yml@main
+    with:
+      paket: ch.rosenweg4303.debug
+      aufgabe: ':app:assembleRelease'
+      apk_ordner: android/app/build/outputs/apk/release
+      version_datei: android/gradle.properties
+    secrets: inherit
