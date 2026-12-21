@@ -37,7 +37,7 @@ oder schaut im Browser auf den Bildschirm. In der App gibt es **einen grossen Ei
 | Server | neuer CT auf Rosenweg-pve2; fester Port je Gerät, gespeichert nach Geräte-ID |
 | Erreichbarkeit der ADB-Ports | **ganzes GBT ausser Guest-Netz**, IPv4 **und** IPv6 (IPv6 nie abschalten); Regeln erst nach Rückfrage setzen |
 | Schutz der Ports | **jede** eingehende ADB- oder Bildschirm-Verbindung muss am Gerät bewilligt werden (Dialog, 30 s, sonst abgelehnt) |
-| Web-Übersicht | hinter authentik, nur Technik/NOC |
+| Web-Übersicht | hinter authentik, nur Gruppe `technik` (bestätigt 21.12.2026) |
 | Anmeldung des Geräts | Rosenweg-Konto (authentik) bzw. Rosenweg-Karte über das Modul `cloud`; keine neuen Passwörter/PINs |
 | Play | tauglich; Vordergrund-Dienst `specialUse`, Begründungen in [play-richtlinien.md](play-richtlinien.md) |
 
@@ -58,7 +58,7 @@ Root. Die beiden bleiben getrennt.
 │ (normales adb, eigener   │                │  - spielt adbd bis AUTH      │  ausgehend    │  FreigabeDienst (FGS)        │
 │  ADB-Schlüssel)          │                │  - hält an, fragt das Gerät  │  vom Gerät    │  - Tunnel-Client             │
 └──────────────────────────┘                │  - Streams ↔ Tunnel-Kanäle   │               │  - Bewilligungs-Dialog       │
- Browser (authentik: Technik/NOC)           │ Web-Übersicht + Bildschirm   │               │  - ADB-Client (libadb)       │
+ Browser (authentik: technik)               │ Web-Übersicht + Bildschirm   │               │  - ADB-Client (libadb)       │
 ┌──────────────────────────┐   HTTPS/WSS    │ Port-Register (SQLite)       │               │      │ TLS, gekoppelt        │
 │ Geräteliste, Bildschirm  │───────────────▶│ authentik: OIDC (Web),       │               │      ▼                       │
 │ (Tango/scrcpy im Browser)│                │  Token-Prüfung (Gerät)       │               │  adbd (localhost)            │
@@ -228,8 +228,8 @@ steht in der Übersicht beim Gerät. Läuft das Token ab, holt die App per Refre
 verbindet neu.
 
 **Web:** OIDC-Anmeldung (Code-Flow mit PKCE) gegen authentik, eigener Provider/Application
-«Rosenweg Debug». Zugelassen nur Mitglieder der Gruppen aus `RW_DEBUG_GRUPPEN` (Vorgabe `technik`;
-eine Gruppe «NOC» gibt es in authentik noch nicht, siehe [Offene Punkte](#offene-punkte)). Sitzung
+«Rosenweg Debug». Zugelassen nur Mitglieder der Gruppen aus `RW_DEBUG_GRUPPEN` (nur `technik`,
+bestätigt 21.12.2026). Sitzung
 als signiertes, `HttpOnly`-Cookie.
 
 **Technik-adb:** Kein Konto nötig – geschützt durch Netz (GBT ohne Guest) und die Bewilligung am
@@ -239,7 +239,7 @@ Gerät. Der Fingerabdruck im Dialog macht sichtbar, wer (welcher Schlüssel) sic
 
 Die Web-Übersicht nutzt **Tango** (`@yume-chan/adb`, `@yume-chan/adb-scrcpy`,
 `@yume-chan/scrcpy-decoder-webcodecs`, MIT) direkt im Browser. Der Browser spricht über eine
-WSS-Verbindung zum Server (Cookie-Sitzung, nur Technik/NOC) «öffne Stream X», der Server reicht das
+WSS-Verbindung zum Server (Cookie-Sitzung, nur Gruppe technik) «öffne Stream X», der Server reicht das
 wie beim Port als Tunnel-Kanal weiter (Bewilligung am Gerät mit dem authentik-Namen). Tango schiebt
 `scrcpy-server` über `sync:` aufs Gerät, startet es über `shell:` und dekodiert das H.264-Bild per
 WebCodecs. Tippen/Wischen im Browser geht über den scrcpy-Steuerkanal.
@@ -251,7 +251,7 @@ ws-scrcpy wurde verworfen: seit Jahren ohne Pflege und braucht einen adb-Server 
 | Was | Erreichbar aus | Protokoll |
 |---|---|---|
 | `443` Tunnel (`/geraet/tunnel`) | überall, wo die Geräte sind (über Edge-Traefik wie die anderen Rosenweg-Dienste) | HTTPS/WSS |
-| `443` Web-Übersicht | GBT, hinter authentik (Technik/NOC) | HTTPS/WSS |
+| `443` Web-Übersicht | GBT, hinter authentik (Gruppe technik) | HTTPS/WSS |
 | `41000–41999` ADB-Ports | **ganzes GBT ausser Guest-Netz**, IPv4 und IPv6 | TCP |
 
 - Der CT bekommt eine IPv4- **und** eine IPv6-Adresse; IPv6 wird nie abgeschaltet. Jede Regel gibt
@@ -301,9 +301,7 @@ docs/      diese Doku, Play-Richtlinien
 
 ## Offene Punkte
 
-- **Gruppe «NOC»:** In authentik gibt es die Gruppe `technik`; eine NOC-Gruppe ist nicht bekannt. Vorgabe
-  ist `technik`; weitere Gruppen über `RW_DEBUG_GRUPPEN`.
-- **Netzlisten** GBT ohne Guest (v4/v6) und Freigabe der Firewall-Regeln.
+- **Netzlisten** GBT ohne Guest (v4/v6): Entscheid bestätigt 21.12.2026; die konkreten Netze (inkl. IPv6-Schwestern) werden vor dem Setzen der Regeln mit Stefan abgeglichen.
 - **Name/Adresse** des CT (Vorschlag: `debug.rosenweg4303.ch`, nächste freie CT-Nummer auf pve2).
 - **Über-Seite:** commons-rosenweg leitet den Quelltext-Link aus dem Paketnamen ab
   (`github.com/Rosenweg/debug-rosenweg`); für `rosenweg-debug` braucht `RosenwegUeber.quelltext`
