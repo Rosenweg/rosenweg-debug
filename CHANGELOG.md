@@ -7,6 +7,8 @@
   ohne WLAN, bis zum nächsten Neustart. Anzeige «Weg zu ADB: Port 5555 (auch über LAN)».
 - Absturzbericht: Ein Absturz wird gemerkt (Fehlerart und Codestellen, ohne Meldungstext); beim
   nächsten Start fragt die App, ob er über «Problem melden» an die Technik gehen soll.
+- Roter Hinweis «Gerade kein WLAN» nur noch, wenn ADB wirklich nicht geht – nicht mehr, wenn die
+  Technik über LAN (Port 5555) verbunden ist oder die App noch verbindet.
 - Hinweis auf «Zeitlimit für ADB-Autorisierung deaktivieren».
 - Commons 7.1.3-rosenweg.25: kein Fossify-Dialog «fake version» mehr (dunkler Dialog mit rotem OK).
 

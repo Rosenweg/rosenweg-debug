@@ -104,7 +104,7 @@ fun HauptSchirm(
                 )
                 StandKarte(zustand, koppeln, entwickleroptionen)
                 if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
-                GrenzenKarte(zustand.adbWeg, lanBereit = zustand.adb == Freigabe.Adb.BEREIT_5555)
+                GrenzenKarte(zustand.adbWeg, adb = zustand.adb)
             }
         }
     }
@@ -225,7 +225,7 @@ private const val SEKUNDE_MS = 1000L
 private fun restSekunden(a: Anfrage) = ((a.ablauf - System.currentTimeMillis()) / SEKUNDE_MS).coerceAtLeast(0)
 
 @Composable
-private fun GrenzenKarte(weg: AdbWeg, lanBereit: Boolean) {
+private fun GrenzenKarte(weg: AdbWeg, adb: Freigabe.Adb) {
     val context = LocalContext.current
     // null = noch unbekannt (kein Hinweis, bis Android geantwortet hat)
     val imWlan by remember { Netz.wlan(context.applicationContext) }.collectAsStateWithLifecycle(initialValue = null)
@@ -235,7 +235,11 @@ private fun GrenzenKarte(weg: AdbWeg, lanBereit: Boolean) {
             if (weg == AdbWeg.DRAHTLOS) {
                 Text(stringResource(R.string.grenze_wlan))
                 Text(stringResource(R.string.grenze_lan))
-                if (imWlan == false && !lanBereit) Text(stringResource(R.string.grenze_kein_wlan), color = MaterialTheme.colorScheme.error)
+                // Nur wenn ADB wirklich nicht geht: ueber LAN (Port 5555) verbunden oder noch am Verbinden ist kein Fehler
+                val adbOffen = adb in setOf(
+                    Freigabe.Adb.BEREIT_5555, Freigabe.Adb.BEREIT_DRAHTLOS, Freigabe.Adb.UNBEKANNT, Freigabe.Adb.VERBINDE,
+                )
+                if (imWlan == false && !adbOffen) Text(stringResource(R.string.grenze_kein_wlan), color = MaterialTheme.colorScheme.error)
             } else {
                 Text(stringResource(R.string.grenze_5555))
             }
