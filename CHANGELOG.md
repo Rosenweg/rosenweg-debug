@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.5
+
+- Geführte Einrichtung: Karte «Einrichtung (x von n erledigt)» mit den offenen Schritten und je
+  einem Knopf: Entwickleroptionen (öffnet «Telefoninfo», 7× Build-Nummer), Drahtlos-Debugging bzw.
+  USB-Debugging (Android 8–10), einmal koppeln, ADB-Zeitlimit aus (nach der Kopplung per Knopf
+  direkt), Ausnahme bei «Bitte nicht stören». Jeder Schritt wird aus den Einstellungen erkannt; die
+  Karte verschwindet, wenn alles erledigt ist. Ersetzt die eigene «Nicht stören»-Karte aus 0.1.3.
+
 ## 0.1.4
 
 - Absturz auf Android 14+ behoben (Samsung, Android 17): Lieferte NsdManager nach dem Ende der
