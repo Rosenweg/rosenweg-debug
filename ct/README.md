@@ -8,7 +8,7 @@
 | Web + Tunnel | `https://debug.rosenweg4303.ch` → Edge-Traefik (CT 245, Router `debug-rw4303`) → `100.64.2.72:8080` |
 | ADB-Ports | `debug-adb.rosenweg4303.ch:41000–41999`, **nur intern** (UDM-DNS A `.72` / AAAA `::72`), direkt auf den CT |
 | Interner DNS (UDM) | `debug` → `.40` / `::40` (Edge, wie alle Frontends); `debug-adb` → `.72` / `::72` |
-| Cloudflare | CNAME `debug` → `kooperation`, proxied (wie `passwort`) |
+| Cloudflare | **offen:** CNAME `debug` → `kooperation`, proxied (wie `passwort`) – bis dahin nur intern erreichbar |
 | authentik | Blueprint [`authentik-rosenweg-debug.yaml`](authentik-rosenweg-debug.yaml) (CT 114), Gruppe `technik` |
 | UDM-Firewall | Gruppen «Rosenweg Debug IPv4/IPv6», Portgruppe «Rosenweg Debug ADB»; je Zone Rosenweg 1–18 und Vpn eine Regel «… → Rosenweg Debug ADB» plus «(IPv6)»-Schwester, Ziel Zone Kooperation. Keine Regel aus Hotspot (Guest). |
 | Geheimnisse | `rw_debug_oidc_client_secret`, `rw_debug_sitzung_schluessel` – nie im Repo, beim Ausrollen per `-e @<datei>` |
