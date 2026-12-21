@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.2
+
+- LAN-Weg (Android 11+): Ist die App einmal per Drahtlos-Debugging verbunden, schaltet sie adbd
+  zusätzlich auf Port 5555 (wie `adb tcpip 5555`) und verbindet sich darüber. Das geht auch über LAN
+  ohne WLAN, bis zum nächsten Neustart. Anzeige «Weg zu ADB: Port 5555 (auch über LAN)».
+- Absturzbericht: Ein Absturz wird gemerkt (Fehlerart und Codestellen, ohne Meldungstext); beim
+  nächsten Start fragt die App, ob er über «Problem melden» an die Technik gehen soll.
+- Hinweis auf «Zeitlimit für ADB-Autorisierung deaktivieren».
+- Commons 7.1.3-rosenweg.25: kein Fossify-Dialog «fake version» mehr (dunkler Dialog mit rotem OK).
+
 ## 0.1.1
 
 - Absturz beim Einschalten behoben (Xoro-Tablet, Android 13): Fand die mDNS-Suche von libadb den

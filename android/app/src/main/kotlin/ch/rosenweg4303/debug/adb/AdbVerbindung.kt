@@ -39,6 +39,11 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
     @Synchronized
     fun verbinden(c: Context): Ergebnis {
         if (isConnected) return Ergebnis.VERBUNDEN
+        // Haelt adbd schon Port 5555 offen (LAN-Weg, siehe [lanWegEinschalten]), geht das ohne WLAN und sofort
+        if (portOffen(AdbWeg.PORT_5555) && versuchen(AdbWeg.PORT_5555) == Ergebnis.VERBUNDEN) {
+            weg = AdbWeg.TCP_5555
+            return Ergebnis.VERBUNDEN
+        }
         if (AdbWeg.diesesGeraet() == AdbWeg.DRAHTLOS) {
             val port = AdbSuche.port(c, SUCHE_MS)
             if (port > 0) {
@@ -55,6 +60,34 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
             }
         }
         return versuchen(AdbWeg.PORT_5555).also { if (it == Ergebnis.VERBUNDEN) weg = AdbWeg.TCP_5555 }
+    }
+
+    /**
+     * LAN-Weg (Android 11+, Stefan 21.12.2026): Drahtlos-Debugging gibt es nur im WLAN. Ist die App
+     * einmal per Drahtlos-Debugging verbunden, schaltet sie adbd zusaetzlich auf Port 5555 (wie
+     * «adb tcpip 5555»); der bleibt bis zum Neustart offen, auch ueber LAN und ohne WLAN. adbd startet
+     * dabei neu, die Verbindung bricht ab: danach neu [verbinden]. true = umgeschaltet.
+     */
+    @Synchronized
+    fun lanWegEinschalten(): Boolean {
+        if (weg != AdbWeg.DRAHTLOS || portOffen(AdbWeg.PORT_5555)) return false
+        return try {
+            oeffnen("tcpip:${AdbWeg.PORT_5555}").use { allesLesen(it.openInputStream().bufferedReader()) }
+            android.util.Log.i(TAG, "adbd auf Port ${AdbWeg.PORT_5555} geschaltet")
+            trennen()
+            true
+        } catch (e: IOException) {
+            android.util.Log.w(TAG, "Port ${AdbWeg.PORT_5555} nicht eingeschaltet", e)
+            false
+        }
+    }
+
+    /** Lauscht adbd lokal auf [port]? (Kurzer Verbindungsversuch, ohne ADB-Anmeldung.) */
+    private fun portOffen(port: Int): Boolean = try {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(LOCALHOST, port), PORT_PRUEFEN_MS) }
+        true
+    } catch (_: IOException) {
+        false
     }
 
     @Suppress("TooGenericExceptionCaught") // libadb wirft auch Laufzeitfehler; die duerfen den Dienst nicht beenden
@@ -126,6 +159,7 @@ class AdbVerbindung private constructor(private val schluessel: AdbSchluessel) :
         private const val ZEIT_MS = 10_000L
         private const val SUCHE_MS = 15_000L
         private const val PUFFER = 4096
+        private const val PORT_PRUEFEN_MS = 500
 
         @Volatile private var einzige: AdbVerbindung? = null
 

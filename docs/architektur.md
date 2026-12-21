@@ -94,6 +94,14 @@ eigenen Gerät – so wie Shizuku oder LADB:
    die App selbst (`AdbSuche`, bis 15 s), nicht `connectTls` von libadb: dessen Suche warf auf dem
    Xoro-Tablet (Android 13) nach 10 s eine `InterruptedException`, die die App beendete.
 
+**LAN-Weg (ab 0.1.2):** Drahtlos-Debugging gibt es nur im WLAN; Android schaltet es ohne WLAN ab.
+Ist die App einmal per Drahtlos-Debugging verbunden, öffnet sie über die eigene ADB-Verbindung den
+Dienst `tcpip:5555` (wie `adb tcpip 5555`). adbd startet neu und lauscht bis zum nächsten Neustart
+zusätzlich auf Port 5555; die App verbindet sich danach lokal über `127.0.0.1:5555` – das geht auch
+über LAN ohne WLAN. Nach einem Neustart braucht es einmal kurz WLAN. Port 5555 ist dann auch im LAN
+des Geräts offen; anmelden kann sich dort nur ein bewilligter ADB-Schlüssel (fremde lösen am Gerät
+die Abfrage «USB-Debugging zulassen?» aus). Entscheid Stefan 21.12.2026.
+
 **Selbst einschalten:** Über die eigene ADB-Verbindung erteilt sich die App einmal
 `WRITE_SECURE_SETTINGS` (`pm grant ch.rosenweg4303.debug android.permission.WRITE_SECURE_SETTINGS`).
 Danach kann sie beim Einschalten des grossen Schalters `adb_wifi_enabled` selbst setzen und das

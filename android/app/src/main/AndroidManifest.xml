@@ -25,7 +25,7 @@
         tools:node="remove" />
 
     <application
-        android:name="org.fossify.commons.FossifyApp"
+        android:name=".DebugApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

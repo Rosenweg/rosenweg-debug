@@ -114,6 +114,11 @@ class FreigabeDienst : Service() {
         return when (adb.verbinden(c)) {
             AdbVerbindung.Ergebnis.VERBUNDEN -> {
                 Selbstrechte.holen(c, adb)
+                if (adb.lanWegEinschalten()) {
+                    // adbd startet neu; danach ueber Port 5555 (geht auch ohne WLAN)
+                    delay(ADBD_NEUSTART_MS)
+                    if (adb.verbinden(c) != AdbVerbindung.Ergebnis.VERBUNDEN) return Freigabe.Adb.VERBINDE
+                }
                 if (adb.weg == AdbWeg.DRAHTLOS) Freigabe.Adb.BEREIT_DRAHTLOS else Freigabe.Adb.BEREIT_5555
             }
             AdbVerbindung.Ergebnis.KOPPLUNG_NOETIG -> Freigabe.Adb.KOPPLUNG_NOETIG
@@ -153,6 +158,7 @@ class FreigabeDienst : Service() {
         private const val AKTION_AUS = "ch.rosenweg4303.debug.AUS"
         private const val PRUEFEN_MS = 30_000L
         private const val DRAHTLOS_START_MS = 1_500L
+        private const val ADBD_NEUSTART_MS = 2_000L
 
         fun kanaeleAnlegen(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java) ?: return
