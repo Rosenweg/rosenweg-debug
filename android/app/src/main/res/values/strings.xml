@@ -34,6 +34,9 @@
     <string name="adb_5555">Port 5555 (einmal per USB einrichten)</string>
 
     <string name="grenzen_titel">Gut zu wissen</string>
+    <string name="nicht_stoeren_titel">«Bitte nicht stören» ist an</string>
+    <string name="nicht_stoeren_text">Verbindungsanfragen der Technik erscheinen dann nicht als Pop-up, wenn diese App nicht offen ist, und werden nach 30 Sekunden abgelehnt. Erlauben Sie den Verbindungsanfragen, «Bitte nicht stören» zu ignorieren.</string>
+    <string name="nicht_stoeren_knopf">Einstellung öffnen</string>
     <string name="grenze_wlan">Das Gerät muss nicht im Rosenweg-Netz sein: Die Verbindung zur Technik läuft über das Internet. Drahtlos-Debugging braucht aber irgendein WLAN; bei einem WLAN-Wechsel schaltet Android es aus.</string>
     <string name="grenze_lan">Nach dem ersten Verbinden hält die App zusätzlich Port 5555 offen: Dann geht es auch über LAN ohne WLAN – bis zum nächsten Neustart. Nach einem Neustart braucht es einmal kurz WLAN.</string>
     <string name="grenze_kein_wlan">Gerade kein WLAN (nur LAN oder Mobilfunk): Seit dem letzten Neustart war die App noch nicht verbunden. Bitte einmal kurz ins WLAN, danach geht es auch über LAN.</string>

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.3
+
+- Hinweis bei «Bitte nicht stören»: Dann erscheint eine Verbindungsanfrage aus dem Hintergrund nicht
+  als Pop-up (nur still in der Leiste) und verfällt. Die App zeigt das an und öffnet mit einem Knopf
+  die Einstellung des Kanals «Verbindungsanfragen», wo man «Bitte nicht stören» ignorieren erlaubt.
+
 ## 0.1.2
 
 - LAN-Weg (Android 11+): Ist die App einmal per Drahtlos-Debugging verbunden, schaltet sie adbd
