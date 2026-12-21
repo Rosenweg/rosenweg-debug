@@ -1,6 +1,7 @@
 package ch.rosenweg4303.debug.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +57,7 @@ import java.text.DateFormat
 import java.util.Date
 
 private val SCHALTER_GROESSE = 220.dp
+private val INHALT_BREITE = 640.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,24 +80,32 @@ fun HauptSchirm(
             )
         },
     ) { innen ->
+        // Auf Tablets quer nicht ueber die ganze Breite ziehen: mittig, hoechstens INHALT_BREITE
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innen)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GrosserSchalter(an = zustand.an, umschalten = umschalten)
-            Text(
-                text = stringResource(if (zustand.an) R.string.schalter_hinweis_an else R.string.schalter_hinweis_aus),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            StandKarte(zustand, koppeln, entwickleroptionen)
-            if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
-            GrenzenKarte(zustand.adbWeg)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = INHALT_BREITE)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                GrosserSchalter(an = zustand.an, umschalten = umschalten)
+                Text(
+                    text = stringResource(if (zustand.an) R.string.schalter_hinweis_an else R.string.schalter_hinweis_aus),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                StandKarte(zustand, koppeln, entwickleroptionen)
+                if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
+                GrenzenKarte(zustand.adbWeg)
+            }
         }
     }
 }
@@ -111,6 +122,7 @@ private fun GrosserSchalter(an: Boolean, umschalten: () -> Unit) {
             .size(SCHALTER_GROESSE)
             .clip(CircleShape)
             .background(farbe)
+            .border(2.dp, if (an) farbe else MaterialTheme.colorScheme.outline, CircleShape)
             .toggleable(value = an, role = Role.Switch, onValueChange = { umschalten() })
             .semantics { contentDescription = beschreibung },
     ) {
@@ -210,13 +222,14 @@ private fun restSekunden(a: Anfrage) = ((a.ablauf - System.currentTimeMillis()) 
 @Composable
 private fun GrenzenKarte(weg: AdbWeg) {
     val context = LocalContext.current
-    val imWlan = remember { Netz.imWlan(context) }
+    // null = noch unbekannt (kein Hinweis, bis Android geantwortet hat)
+    val imWlan by remember { Netz.wlan(context.applicationContext) }.collectAsStateWithLifecycle(initialValue = null)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.grenzen_titel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (weg == AdbWeg.DRAHTLOS) {
                 Text(stringResource(R.string.grenze_wlan))
-                if (!imWlan) Text(stringResource(R.string.grenze_kein_wlan), color = MaterialTheme.colorScheme.error)
+                if (imWlan == false) Text(stringResource(R.string.grenze_kein_wlan), color = MaterialTheme.colorScheme.error)
             } else {
                 Text(stringResource(R.string.grenze_5555))
             }

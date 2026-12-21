@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import ch.rosenweg4303.debug.R
 import ch.rosenweg4303.debug.adb.AdbVerbindung
+import ch.rosenweg4303.debug.Absturzschutz
 import ch.rosenweg4303.debug.adb.Selbstrechte
 import ch.rosenweg4303.debug.geraet.AdbWeg
 import ch.rosenweg4303.debug.tunnel.Tunnel
@@ -38,7 +39,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class FreigabeDienst : Service() {
 
-    private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // Ein Fehler in einer Pruefung darf nie die App beenden (Absturz Xoro-Tablet 21.12.2026)
+    private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.Main + Absturzschutz.handler(TAG))
     private var beobachter: Job? = null
     private var tunnel: Tunnel? = null
 
@@ -82,7 +84,7 @@ class FreigabeDienst : Service() {
         tunnel?.beenden()
         tunnel = null
         bereich.cancel()
-        AdbVerbindung.von(this).trennen()
+        Absturzschutz.versuchen(TAG) { AdbVerbindung.von(this).trennen() }
         Freigabe.setzen { it.copy(an = false, tunnel = Freigabe.Tunnel.AUS, port = null) }
         super.onDestroy()
     }
@@ -92,7 +94,9 @@ class FreigabeDienst : Service() {
         val c = applicationContext
         var gemeldet: Freigabe.Adb? = null
         while (bereich.isActive) {
-            val neu = withContext(Dispatchers.IO) { adbStand(c) }
+            val neu = withContext(Dispatchers.IO) {
+                Absturzschutz.versuchen(TAG) { adbStand(c) } ?: Freigabe.Adb.NICHT_ERREICHBAR
+            }
             Freigabe.setzen { it.copy(adb = neu) }
             if (neu != gemeldet) {
                 tunnel?.adbZustandMelden(Tunnel.adbText(neu))
@@ -142,6 +146,7 @@ class FreigabeDienst : Service() {
     }
 
     companion object {
+        private const val TAG = "FreigabeDienst"
         const val KANAL_FREIGABE = "freigabe"
         const val KANAL_ANFRAGEN = "anfragen"
         private const val BENACHRICHTIGUNG = 1

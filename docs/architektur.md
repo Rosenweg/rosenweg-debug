@@ -70,6 +70,10 @@ deshalb keine eingehende Verbindung, keine Portweiterleitung und keine feste Adr
 hinter NAT und im Mobilfunk wie im WLAN. Nur der lokale adbd ist auf das WLAN
 angewiesen (siehe [Grenzen](#grenzen-die-die-app-anzeigt)).
 
+**Das Gerät muss nicht im GBT bzw. Rosenweg-Netz sein** (Stefan 21.12.2026): Der Tunnel geht an
+`wss://debug.rosenweg4303.ch` (Cloudflare, von aussen erreichbar). App-Texte und Logik setzen kein
+bestimmtes Netz voraus; für Drahtlos-Debugging genügt irgendein WLAN.
+
 ## Gerät: ADB ohne Root
 
 ### Android 11 und neuer: Drahtlos-Debugging
@@ -86,7 +90,9 @@ eigenen Gerät – so wie Shizuku oder LADB:
 4. Kopplung per SPAKE2 + TLS (Bibliothek `libadb-android`, mit Conscrypt). Der App-Schlüssel
    (RSA 2048, im App-Speicher, nicht exportierbar) ist danach in adbd hinterlegt.
 5. Für die Verbindung sucht die App `_adb-tls-connect._tcp` per mDNS und verbindet sich per TLS auf
-   `localhost:<port>` (Port wechselt bei jedem Einschalten des Drahtlos-Debuggings).
+   `localhost:<port>` (Port wechselt bei jedem Einschalten des Drahtlos-Debuggings). Die Suche macht
+   die App selbst (`AdbSuche`, bis 15 s), nicht `connectTls` von libadb: dessen Suche warf auf dem
+   Xoro-Tablet (Android 13) nach 10 s eine `InterruptedException`, die die App beendete.
 
 **Selbst einschalten:** Über die eigene ADB-Verbindung erteilt sich die App einmal
 `WRITE_SECURE_SETTINGS` (`pm grant ch.rosenweg4303.debug android.permission.WRITE_SECURE_SETTINGS`).

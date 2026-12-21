@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.1.1
+
+- Absturz beim Einschalten behoben (Xoro-Tablet, Android 13): Fand die mDNS-Suche von libadb den
+  Port des Drahtlos-Debuggings nicht in 10 s, beendete eine `InterruptedException` die App. Die App
+  sucht den Port jetzt selbst (bis 15 s, Android 14+ mit `registerServiceInfoCallback`), Fehler beim
+  Verbinden werden zu «nicht erreichbar», Dienst und Tunnel fangen Unerwartetes ab.
+- «Gerade kein WLAN» stimmt jetzt: laufend über einen NetworkCallback statt einmal `activeNetwork`
+  beim Start (das war direkt nach dem Start oder mit VPN/LAN falsch).
+- Texte: Das Gerät muss nicht im Rosenweg-Netz sein, der Tunnel läuft über das Internet.
+- Tablet quer: Inhalt mittig auf lesbarer Breite, AUS-Kreis mit Rand.
+- `pm grant`: das Ende der Shell («Stream closed») gilt nicht mehr als Fehler.
+
 ## Unveröffentlicht
 
 - Gerüst: Architektur, App mit grossem Schalter, Vordergrund-Dienst (specialUse), Einstellungen und

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Base64
 import ch.rosenweg4303.cloud.RosenwegAnmeldung
+import ch.rosenweg4303.debug.Absturzschutz
 import ch.rosenweg4303.debug.BuildConfig
 import ch.rosenweg4303.debug.adb.AdbVerbindung
 import ch.rosenweg4303.debug.bewilligung.Anfrage
@@ -43,7 +44,7 @@ import kotlin.math.min
  */
 class Tunnel(private val c: Context) {
 
-    private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO + Absturzschutz.handler(TAG))
     private val http = OkHttpClient.Builder()
         .pingInterval(PING_S, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
