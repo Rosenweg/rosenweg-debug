@@ -1,0 +1,22 @@
+# Releases an den App-Katalog (Updater) und www.rosenweg4303.ch/apps schicken. Anmeldung mit dem
+# OIDC-Token von GitHub Actions (kein Geheimnis); die Anlage prueft Repo, Tag, Pruefsumme,
+# Rosenweg-Signatur und Paketnamen. Die App muss auf /smartphones angelegt sein und das Repo im
+# App-Register (Website apps-register.json, katalog) stehen.
+# Erneut senden: gh workflow run apps.yml --ref v<version>
+name: Auf /apps
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apps:
+    uses: Rosenweg/Website/.github/workflows/apps-release.yml@main
+    with:
+      paket: ch.rosenweg4303.debug
+      muster: '*.apk'
