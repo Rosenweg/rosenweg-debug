@@ -115,9 +115,11 @@ class FreigabeDienst : Service() {
             AdbVerbindung.Ergebnis.VERBUNDEN -> {
                 Selbstrechte.holen(c, adb)
                 if (adb.lanWegEinschalten()) {
-                    // adbd startet neu; danach ueber Port 5555 (geht auch ohne WLAN)
+                    // adbd ist neu gestartet, die alte Verbindung verworfen: neu ueber Port 5555 (geht auch ohne WLAN)
                     delay(ADBD_NEUSTART_MS)
-                    if (adb.verbinden(c) != AdbVerbindung.Ergebnis.VERBUNDEN) return Freigabe.Adb.VERBINDE
+                    val neu = AdbVerbindung.von(c)
+                    if (neu.verbinden(c) != AdbVerbindung.Ergebnis.VERBUNDEN) return Freigabe.Adb.VERBINDE
+                    return if (neu.weg == AdbWeg.DRAHTLOS) Freigabe.Adb.BEREIT_DRAHTLOS else Freigabe.Adb.BEREIT_5555
                 }
                 if (adb.weg == AdbWeg.DRAHTLOS) Freigabe.Adb.BEREIT_DRAHTLOS else Freigabe.Adb.BEREIT_5555
             }

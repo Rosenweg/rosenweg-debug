@@ -41,7 +41,7 @@
     <string name="einrichtung_usb">USB-Debugging einschalten</string>
     <string name="einrichtung_usb_text">In den Entwickleroptionen «USB-Debugging» einschalten. Danach richtet die Technik einmal per USB Port 5555 ein (nach jedem Neustart wieder).</string>
     <string name="einrichtung_drahtlos">Drahtlos-Debugging einschalten</string>
-    <string name="einrichtung_drahtlos_text">In den Entwickleroptionen «Drahtlos-Debugging» einschalten (braucht WLAN). Nach der Kopplung macht die App das künftig selbst.</string>
+    <string name="einrichtung_drahtlos_text">In den Entwickleroptionen «Drahtlos-Debugging» einschalten (Samsung: «Debugging über WLAN», unter «Debugging»; braucht WLAN). Nach der Kopplung macht die App das künftig selbst.</string>
     <string name="einrichtung_koppeln">Einmal koppeln</string>
     <string name="einrichtung_zeitlimit">ADB-Zeitlimit ausschalten (empfohlen)</string>
     <string name="einrichtung_zeitlimit_text">Sonst vergisst Android die Kopplung nach 7 Tagen ohne Verbindung. Nach der Kopplung kann die App das selbst einstellen, sonst in den Entwickleroptionen «Zeitlimit für ADB-Autorisierung deaktivieren».</string>
@@ -58,11 +58,11 @@
     <string name="grenze_entwickler">Die Entwickleroptionen müssen eingeschaltet sein.</string>
 
     <!-- Kopplung (Android 11+) -->
-    <string name="kopplung_anleitung">Einmal nötig: In den Entwickleroptionen «Drahtlos-Debugging» einschalten, dann «Gerät über Kopplungscode koppeln» antippen und den Code in der Benachrichtigung von Rosenweg Debug eingeben.</string>
+    <string name="kopplung_anleitung">Einmal nötig: In den Entwickleroptionen «Drahtlos-Debugging» öffnen (Samsung: «Debugging über WLAN»), einschalten und «Gerät über Kopplungscode koppeln» antippen. Den sechsstelligen Code merken, die Benachrichtigungen herunterziehen und den Code bei «Rosenweg Debug koppeln» eingeben.</string>
     <string name="kopplung_starten">Koppeln</string>
     <string name="kopplung_titel">Rosenweg Debug koppeln</string>
-    <string name="kopplung_suche">Tippen Sie in «Drahtlos-Debugging» auf «Gerät über Kopplungscode koppeln».</string>
-    <string name="kopplung_bereit">Kopplungscode bereit? Hier eingeben.</string>
+    <string name="kopplung_suche">Tippen Sie in «Drahtlos-Debugging» (Samsung: «Debugging über WLAN») auf «Gerät über Kopplungscode koppeln».</string>
+    <string name="kopplung_bereit">Kopplungscode bereit? Hier eingeben – der Dialog mit dem Code darf dabei offen bleiben.</string>
     <string name="kopplung_code">Sechsstelliger Code</string>
     <string name="kopplung_eingeben">Code eingeben</string>
     <string name="kopplung_laeuft">Kopple …</string>
