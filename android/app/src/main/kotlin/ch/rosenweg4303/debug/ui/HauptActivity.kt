@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm
+import ch.rosenweg4303.debug.Absturzbericht
 import ch.rosenweg4303.debug.R
 import ch.rosenweg4303.debug.adb.Kopplung
 import ch.rosenweg4303.debug.bewilligung.Bewilligungen
@@ -33,6 +34,7 @@ class HauptActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdgeSimple()
+        if (savedInstanceState == null) Absturzbericht.anbietenFallsNoetig(this)
         setContent {
             AppThemeSurface {
                 HauptSchirm(
