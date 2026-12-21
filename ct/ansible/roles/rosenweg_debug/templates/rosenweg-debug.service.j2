@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Rosenweg Debug (Tunnel, ADB-Ports, Web-Uebersicht)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ rw_debug_benutzer }}
+EnvironmentFile=/etc/rosenweg-debug/umgebung
+WorkingDirectory={{ rw_debug_verzeichnis }}
+ExecStart=/usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ rw_debug_daten }}
+
+[Install]
+WantedBy=multi-user.target

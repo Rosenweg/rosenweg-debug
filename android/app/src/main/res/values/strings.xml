@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Rosenweg Debug</string>
+
+    <!-- Hauptschirm -->
+    <string name="schalter_an">Freigegeben</string>
+    <string name="schalter_aus">Nicht freigegeben</string>
+    <string name="schalter_hinweis_an">Tippen zum Ausschalten. Die Freigabe bleibt an, bis Sie sie ausschalten.</string>
+    <string name="schalter_hinweis_aus">Tippen, um dieses Gerät der Rosenweg-Technik freizugeben.</string>
+    <string name="schalter_beschreibung">Freigabe für die Technik</string>
+    <string name="einstellungen">Einstellungen</string>
+
+    <string name="stand_titel">Stand</string>
+    <string name="stand_tunnel">Verbindung zum Server</string>
+    <string name="stand_port">Port</string>
+    <string name="stand_adb">ADB auf dem Gerät</string>
+    <string name="tunnel_aus">aus</string>
+    <string name="tunnel_verbinde">verbindet …</string>
+    <string name="tunnel_verbunden">verbunden</string>
+    <string name="tunnel_getrennt">getrennt, neuer Versuch folgt</string>
+    <string name="port_noch_keiner">noch keiner</string>
+    <string name="adb_drahtlos">Drahtlos-Debugging (Android 11+)</string>
+    <string name="adb_5555">Port 5555 (einmal per USB einrichten)</string>
+
+    <string name="grenzen_titel">Gut zu wissen</string>
+    <string name="grenze_wlan">Drahtlos-Debugging geht nur im WLAN. Bei einem Netzwechsel schaltet Android es aus.</string>
+    <string name="grenze_kein_wlan">Gerade kein WLAN: Die Technik kann sich erst wieder verbinden, wenn das Gerät im WLAN ist.</string>
+    <string name="grenze_5555">Auf diesem Gerät (Android 8 bis 10) muss die Technik nach jedem Neustart einmal per USB «adb tcpip 5555» ausführen.</string>
+    <string name="grenze_bewilligen">Jede Verbindung der Technik müssen Sie hier am Gerät erlauben. Ohne Antwort wird sie nach 30 Sekunden abgelehnt.</string>
+    <string name="grenze_entwickler">Die Entwickleroptionen müssen eingeschaltet sein.</string>
+    <string name="geruest_hinweis">Vorabversion: Die Verbindung zum Server folgt in einer der nächsten Versionen.</string>
+
+    <!-- Benachrichtigungen -->
+    <string name="kanal_freigabe">Freigabe</string>
+    <string name="kanal_freigabe_text">Zeigt an, solange das Gerät freigegeben ist.</string>
+    <string name="kanal_anfragen">Verbindungsanfragen</string>
+    <string name="kanal_anfragen_text">Fragt, ob sich die Technik verbinden darf.</string>
+    <string name="benachrichtigung_titel">Gerät freigegeben</string>
+    <string name="benachrichtigung_text_port">Port %1$d · Jede Verbindung muss bewilligt werden</string>
+    <string name="benachrichtigung_text">Jede Verbindung muss bewilligt werden</string>
+    <string name="ausschalten">Ausschalten</string>
+    <string name="benachrichtigungen_noetig">Ohne Benachrichtigungen kann die App keine Verbindungsanfragen zeigen.</string>
+
+    <!-- Einstellungen -->
+    <string name="einstellungen_app">Freigabe</string>
+    <string name="einstellung_server">Server</string>
+    <string name="einstellung_geraet">Android-Version</string>
+</resources>

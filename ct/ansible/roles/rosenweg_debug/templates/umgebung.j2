@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+RW_DEBUG_HTTP_ADRESSE=::
+RW_DEBUG_HTTP_PORT={{ rw_debug_http_port }}
+RW_DEBUG_PORT_VON={{ rw_debug_port_von }}
+RW_DEBUG_PORT_BIS={{ rw_debug_port_bis }}
+RW_DEBUG_AUTHENTIK_ISSUER={{ rw_debug_authentik_issuer }}
+RW_DEBUG_GRUPPEN={{ rw_debug_gruppen | join(',') }}
+RW_DEBUG_BEWILLIGUNG_FRIST={{ rw_debug_bewilligung_frist }}
+RW_DEBUG_DATEN={{ rw_debug_daten }}
