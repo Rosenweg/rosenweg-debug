@@ -10,7 +10,18 @@ rw_debug_quelle: "{{ playbook_dir }}/../../server/"
 rw_debug_http_port: 8080
 rw_debug_port_von: 41000
 rw_debug_port_bis: 41999
+rw_debug_adb_adresse: "::"
+rw_debug_oeffentliche_url: https://debug.rosenweg4303.ch
+rw_debug_adb_name: debug.rosenweg4303.ch
+# Prüfung der Geräte-Token (authentik- und Karten-Token) über die Webseite
+rw_debug_anmeldung_url: https://www.rosenweg4303.ch/api/auth/me
 rw_debug_authentik_issuer: https://auth.rosenweg4303.ch/application/o/rosenweg-debug/
+rw_debug_oidc_client_id: rosenweg-debug
+# Geheimnisse: hier absichtlich leer. Sie kommen per ansible-vault (Geheimnisse aus CT 128) oder
+# --extra-vars und stehen nie im Repo. Ohne sie bleibt die Web-Übersicht aus (Seiten melden 503),
+# Tunnel und ADB-Ports laufen trotzdem. Sitzungsschlüssel: mindestens 32 Zeichen, z. B. openssl rand -hex 32.
+rw_debug_oidc_client_secret: ""
+rw_debug_sitzung_schluessel: ""
 rw_debug_gruppen: [technik]
 rw_debug_bewilligung_frist: 30
 
