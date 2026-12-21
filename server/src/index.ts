@@ -30,6 +30,7 @@ if (konfig.oidcClientId && konfig.oidcClientSecret && konfig.sitzungSchluessel) 
     oeffentlicheUrl: konfig.oeffentlicheUrl,
     schluessel: konfig.sitzungSchluessel,
     gruppen: konfig.gruppen,
+    protokoll,
   });
 } else {
   protokoll("Web-Übersicht aus: RW_DEBUG_OIDC_CLIENT_ID/_SECRET oder RW_DEBUG_SITZUNG_SCHLUESSEL fehlen");

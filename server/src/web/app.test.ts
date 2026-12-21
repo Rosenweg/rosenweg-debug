@@ -56,6 +56,13 @@ describe("Cookie", () => {
 });
 
 describe("Web-Zugang", () => {
+  it("Ablehnung von authentik: klare Seite statt Serverfehler", async () => {
+    const vorgang = signieren(SCHLUESSEL, { verifier: "v", state: "s", bis: Date.now() + 60_000 });
+    const r = await fetch(`${basis}/anmelden/zurueck?error=invalid_request&state=s`, { headers: { cookie: `rwdebug_anmeldung=${vorgang}` } });
+    expect(r.status).toBe(403);
+    expect(await r.text()).toContain("invalid_request");
+  });
+
   it("/gesund ohne Anmeldung", async () => {
     expect((await fetch(`${basis}/gesund`)).status).toBe(200);
   });

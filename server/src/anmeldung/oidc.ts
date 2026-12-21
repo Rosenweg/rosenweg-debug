@@ -33,6 +33,8 @@ export interface OidcOptionen {
   oeffentlicheUrl: string;
   schluessel: string;
   gruppen: string[];
+  /** Meldungen ins Journal. */
+  protokoll?: (meldung: string) => void;
 }
 
 export class WebAnmeldung {
@@ -85,9 +87,21 @@ export class WebAnmeldung {
   async zurueckKommen(req: IncomingMessage, res: ServerResponse): Promise<WebPerson | string> {
     const vorgang = pruefen<Vorgang>(this.o.schluessel, cookiesLesen(req.headers.cookie).get(VORGANG_COOKIE));
     if (!vorgang || vorgang.bis < Date.now()) return "Anmeldung abgelaufen – bitte neu beginnen.";
-    const konfig = await this.oidc();
     const aktuell = new URL(req.url ?? "/", this.o.oeffentlicheUrl);
-    const tokens = await client.authorizationCodeGrant(konfig, aktuell, { pkceCodeVerifier: vorgang.verifier, expectedState: vorgang.state });
+    const fehler = aktuell.searchParams.get("error");
+    if (fehler) {
+      // authentik lehnt ab (z. B. falsch eingerichteter Provider): klar sagen statt «Serverfehler».
+      this.o.protokoll?.(`Anmeldung von authentik abgelehnt: ${fehler} ${aktuell.searchParams.get("error_description") ?? ""}`);
+      return `authentik hat die Anmeldung abgelehnt (${fehler}). Bitte Technik melden.`;
+    }
+    const konfig = await this.oidc();
+    let tokens: Awaited<ReturnType<typeof client.authorizationCodeGrant>>;
+    try {
+      tokens = await client.authorizationCodeGrant(konfig, aktuell, { pkceCodeVerifier: vorgang.verifier, expectedState: vorgang.state });
+    } catch (f) {
+      this.o.protokoll?.(`Token-Tausch fehlgeschlagen: ${(f as Error).message}`);
+      return "Die Anmeldung bei authentik ist fehlgeschlagen – bitte neu beginnen.";
+    }
     const claims = tokens.claims();
     if (!claims) return "authentik hat kein ID-Token geschickt.";
     const gruppen = Array.isArray(claims.groups) ? claims.groups.filter((g): g is string => typeof g === "string") : [];
