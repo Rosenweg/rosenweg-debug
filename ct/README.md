@@ -18,7 +18,7 @@ Noch **nicht** eingerichtet – zuerst Freigabe durch Stefan (Etappe 4, [../docs
 4. Edge-Traefik: `debug.rosenweg4303.ch` → `http://<ipv4>:8080` (Tunnel `/geraet/tunnel` und Web).
 5. Interner DNS: `debug.rosenweg4303.ch` A **und** AAAA (UDM static-dns).
 
-**Firewall:** `ct/ansible/roles/rosenweg_debug/defaults/main.yml`. Die ADB-Ports sind im Gerüst nur
-aus WireGuard-VPN und Management offen. Entscheid 20.12.2026: ganzes GBT ausser Guest, IPv4 und IPv6 –
-die Netzlisten (`rw_debug_adb_netze_v4/_v6`, `rw_debug_adb_gesperrt_v4/_v6`) werden **erst nach
-Rückfrage bei Stefan** gesetzt.
+**Firewall:** `ct/ansible/roles/rosenweg_debug/defaults/main.yml`. ADB-Ports aus allen Rosenweg-GBT-Netzen
+ausser Guest, IPv4 und IPv6 (Entscheid Stefan 21.12.2026; Netze aus der UDM, Stand dort vermerkt). Das
+Guest-Netz ist ausdrücklich gesperrt. Achtung: `192.168.2.0/24` ist auf der UDM das **Guest-Netz** (nicht
+das Tunnelnetz von CT 113).

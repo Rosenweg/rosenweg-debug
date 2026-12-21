@@ -284,10 +284,10 @@ ws-scrcpy wurde verworfen: seit Jahren ohne Pflege und braucht einen adb-Server 
 
 - Der CT bekommt eine IPv4- **und** eine IPv6-Adresse; IPv6 wird nie abgeschaltet. Jede Regel gibt
   es doppelt (`ip` und `ip6`) in einer `inet`-Tabelle von nftables.
-- Die Netzlisten (GBT-Netze ohne Guest, mit ihren IPv6-Schwestern) stehen in `ct/` als Variablen.
-  **Die Firewall-Regeln werden erst nach Rückfrage bei Stefan gesetzt**; bis dahin bleibt
-  der Port-Bereich im Gerüst auf das Technik-Netz/VPN beschränkt (`192.168.2.0/24` WireGuard und
-  Management `100.64.0.0/10`).
+- Die Netzlisten stehen in `ct/` als Variablen, gelesen aus der UDM (21.12.2026): IPv4 `100.64.0.0/16`
+  (alle «corporate»-Netze) und die WireGuard-Netze `192.168.9.0/24`, `192.168.14.0/24`; IPv6
+  `2a02:16a:1400::/56` (Prefix Delegation). Gesperrt vor allem anderen: Guest `192.168.2.0/24` und
+  `2a02:16a:1400:10::/64`.
 - Traefik reicht die ADB-Ports **nicht** weiter; sie gehen direkt auf den CT.
 
 ## Grenzen, die die App anzeigt
@@ -329,7 +329,6 @@ docs/      diese Doku, Play-Richtlinien
 
 ## Offene Punkte
 
-- **Netzlisten** GBT ohne Guest (v4/v6): Entscheid bestätigt 21.12.2026; die konkreten Netze (inkl. IPv6-Schwestern) werden vor dem Setzen der Regeln mit Stefan abgeglichen.
 - **Name/Adresse** des CT (Vorschlag: `debug.rosenweg4303.ch`, nächste freie CT-Nummer auf pve2).
 - **Über-Seite:** commons-rosenweg leitet den Quelltext-Link aus dem Paketnamen ab
   (`github.com/Rosenweg/debug-rosenweg`); für `rosenweg-debug` braucht `RosenwegUeber.quelltext`

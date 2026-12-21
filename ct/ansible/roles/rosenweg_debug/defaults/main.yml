@@ -18,10 +18,18 @@ rw_debug_bewilligung_frist: 30
 rw_debug_http_netze_v4: [100.64.0.0/10]
 rw_debug_http_netze_v6: []
 
-# Wer darf auf die ADB-Ports. Entscheid 20.12.2026: ganzes GBT ausser Guest-Netz, IPv4 und IPv6 –
-# die Netzlisten setzt Stefan nach Rueckfrage. Bis dahin nur WireGuard-VPN und Management.
-rw_debug_adb_netze_v4: [192.168.2.0/24, 100.64.0.0/10]
-rw_debug_adb_netze_v6: []
-# Ausdruecklich gesperrt, auch wenn ein Obernetz oben erlaubt ist (Guest-Netz, v4 und v6)
-rw_debug_adb_gesperrt_v4: []
-rw_debug_adb_gesperrt_v6: []
+# Wer darf auf die ADB-Ports: alle Rosenweg-GBT-Netze ausser Guest, IPv4 und IPv6 (Entscheid Stefan
+# 20./21.12.2026). Netze aus der UDM gelesen am 21.12.2026 (networkconf): alle «corporate»-Netze liegen
+# in 100.64.0.0/16, ihre IPv6-Netze (Prefix Delegation) in 2a02:16a:1400::/56; dazu die beiden
+# WireGuard-Netze der UDM. Guest = «Rosenweg-Guest» VLAN 8: 192.168.2.0/24 und 2a02:16a:1400:10::/64 –
+# ausdruecklich gesperrt (gilt vor den Freigaben). Jede Verbindung muss zusaetzlich am Geraet bewilligt werden.
+rw_debug_adb_netze_v4:
+  - 100.64.0.0/16      # RK-/RWx-Clients, -Technik, -Dienste, Inter-Building
+  - 192.168.9.0/24     # Rosenweg Wireguard Client
+  - 192.168.14.0/24    # One-Click VPN
+rw_debug_adb_netze_v6:
+  - 2a02:16a:1400::/56 # alle pd-Netze der UDM
+rw_debug_adb_gesperrt_v4:
+  - 192.168.2.0/24     # Rosenweg-Guest
+rw_debug_adb_gesperrt_v6:
+  - 2a02:16a:1400:10::/64 # Rosenweg-Guest
