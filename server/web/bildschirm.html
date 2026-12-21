@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bildschirm – Rosenweg Debug</title>
+    <link rel="stylesheet" href="./src/stil.css" />
+  </head>
+  <body class="bildschirm">
+    <header>
+      <a href="/">← Geräte</a>
+      <h1 id="titel">Bildschirm</h1>
+      <span id="stand">verbindet …</span>
+    </header>
+    <main>
+      <div id="knoepfe" hidden>
+        <button data-taste="4" type="button">Zurück</button>
+        <button data-taste="3" type="button">Start</button>
+        <button data-taste="187" type="button">Apps</button>
+        <button id="trennen" type="button">Trennen</button>
+      </div>
+      <div id="bild"></div>
+    </main>
+    <script type="module" src="./src/bildschirm.ts"></script>
+  </body>
+</html>

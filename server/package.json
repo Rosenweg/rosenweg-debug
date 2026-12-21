@@ -9,13 +9,26 @@
     "node": ">=26"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && npm run build:web",
+    "build:web": "node scripts/scrcpy-server.mjs && tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
     "test": "vitest run",
     "start": "node dist/index.js"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "@types/ws": "^8.18.2",
+    "@yume-chan/adb": "^2.6.4",
+    "@yume-chan/adb-credential-web": "^2.1.0",
+    "@yume-chan/adb-scrcpy": "^2.3.2",
+    "@yume-chan/scrcpy": "^2.3.0",
+    "@yume-chan/scrcpy-decoder-webcodecs": "^2.5.3",
+    "@yume-chan/stream-extra": "^2.6.1",
     "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "openid-client": "^6.9.1",
+    "ws": "^8.23.4"
   }
 }

@@ -63,7 +63,9 @@
     src: umgebung.j2
     dest: /etc/rosenweg-debug/umgebung
     mode: "0640"
+    owner: root
     group: "{{ rw_debug_benutzer }}"
+  diff: false  # enthält Geheimnisse (OIDC, Sitzungsschlüssel)
   notify: Dienst neu starten
 
 - name: systemd-Dienst

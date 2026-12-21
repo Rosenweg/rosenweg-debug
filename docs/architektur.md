@@ -218,7 +218,16 @@ vergisst).
    ohne `delayed_ack`). Ab jetzt wird jeder `OPEN` zu einem Tunnel-Stream dieser Sitzung. Bei «Ablehnen» oder nach 30 s ohne Antwort schliesst der Server die
    TCP-Verbindung; adbd hat nie etwas davon gesehen.
 
-Mehrere Technik-Verbindungen gleichzeitig gehen; jede wird einzeln bewilligt.
+Mehrere Technik-Verbindungen gleichzeitig gehen; jede wird einzeln bewilligt. Bis zur Bewilligung
+geht über den Tunnel nichts ausser `ANFRAGE` (Test `e2e.test.ts`). Der Technik-adb zeigt in dieser
+Zeit «failed to authenticate» (wie bei einem echten Gerät mit offenem Dialog); nach «Erlauben»
+genügt `adb wait-for-device`.
+
+**Web-Anmeldung:** authentik-Provider «rosenweg-debug», vertraulicher OIDC-Client, Redirect-URI
+`https://debug.rosenweg4303.ch/anmelden/zurueck`, Scopes `openid profile email` (Claim `groups`
+aus dem Profil). Danach signiertes Cookie (HttpOnly, Secure, SameSite=Lax, 8 h). Ohne Client-Geheimnis
+und Sitzungsschlüssel (beide per ansible-vault/extra-vars) bleibt nur die Web-Übersicht aus;
+Tunnel und ADB-Ports laufen.
 
 ## Bewilligung am Gerät
 
@@ -270,7 +279,10 @@ Die Web-Übersicht nutzt **Tango** (`@yume-chan/adb`, `@yume-chan/adb-scrcpy`,
 WSS-Verbindung zum Server (Cookie-Sitzung, nur Gruppe technik) «öffne Stream X», der Server reicht das
 wie beim Port als Tunnel-Kanal weiter (Bewilligung am Gerät mit dem authentik-Namen). Tango schiebt
 `scrcpy-server` über `sync:` aufs Gerät, startet es über `shell:` und dekodiert das H.264-Bild per
-WebCodecs. Tippen/Wischen im Browser geht über den scrcpy-Steuerkanal.
+WebCodecs. Tippen/Wischen im Browser geht über den scrcpy-Steuerkanal. `scrcpy-server` (3.3.3,
+passend zu `@yume-chan/adb-scrcpy`) lädt `server/scripts/scrcpy-server.mjs` beim Bauen aus dem
+offiziellen Release und prüft die SHA-256 (statt `@yume-chan/fetch-scrcpy-server`, dessen
+Entpacker kritische Audit-Befunde hat).
 
 ws-scrcpy wurde verworfen: seit Jahren ohne Pflege und braucht einen adb-Server auf dem CT.
 
