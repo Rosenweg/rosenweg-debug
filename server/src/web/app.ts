@@ -10,7 +10,7 @@ import { quelleText, type Verwaltung } from "../verwaltung.js";
 
 /**
  * HTTP und WebSocket: /gesund, Tunnel der Geräte (/geraet/tunnel), Web-Übersicht hinter authentik
- * (/anmelden, /web/api/…, statische Seiten aus dist/web) und Browser-ADB (/web/geraet/<id>/adb).
+ * (/anmelden, /web/api/…, statische Seiten aus dist/statisch) und Browser-ADB (/web/geraet/<id>/adb).
  */
 
 export interface AppOptionen {

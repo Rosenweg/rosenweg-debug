@@ -25,7 +25,7 @@ export interface Konfig {
   /** Frist für die Bewilligung am Gerät in Sekunden. */
   bewilligungFrist: number;
   datenVerzeichnis: string;
-  /** Verzeichnis der gebauten Web-Seiten (dist/web). */
+  /** Verzeichnis der gebauten Web-Seiten (dist/statisch). */
   webVerzeichnis: string;
 }
 
@@ -42,7 +42,7 @@ function text(name: string, vorgabe: string): string {
   return w === undefined || w === "" ? vorgabe : w;
 }
 
-export function konfigLesen(webVorgabe = new URL("./web/", import.meta.url).pathname): Konfig {
+export function konfigLesen(webVorgabe = new URL("./statisch/", import.meta.url).pathname): Konfig {
   const k: Konfig = {
     httpAdresse: text("RW_DEBUG_HTTP_ADRESSE", "::"),
     httpPort: zahl("RW_DEBUG_HTTP_PORT", 8080),

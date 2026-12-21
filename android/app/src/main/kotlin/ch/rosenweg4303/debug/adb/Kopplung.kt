@@ -1,5 +1,6 @@
 package ch.rosenweg4303.debug.adb
 
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -24,7 +25,6 @@ import kotlinx.coroutines.launch
  * sechsstelligen Code aus «Geraet ueber Kopplungscode koppeln» ein, ohne die Einstellungen zu verlassen
  * (sonst schliesst Android den Kopplungsdialog).
  */
-@RequiresApi(Build.VERSION_CODES.R)
 object Kopplung {
     private const val BENACHRICHTIGUNG = 2
     private const val CODE = "code"
@@ -32,9 +32,13 @@ object Kopplung {
 
     private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var port: Int = 0
+
+    // haelt nur den Application-Context (kein Leck einer Activity)
+    @SuppressLint("StaticFieldLeak")
     private var mdns: AdbMdns? = null
 
     /** Suche starten und Benachrichtigung zeigen. */
+    @RequiresApi(Build.VERSION_CODES.R)
     @Synchronized
     fun starten(c: Context) {
         val app = c.applicationContext
@@ -77,6 +81,7 @@ object Kopplung {
         c.getSystemService(NotificationManager::class.java)?.notify(BENACHRICHTIGUNG, n)
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     internal fun codeErhalten(c: Context, code: String) {
         val app = c.applicationContext
         val p = port
@@ -103,7 +108,7 @@ object Kopplung {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != AKTION) return
             val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString() ?: return
-            if (code.isNotBlank()) codeErhalten(context, code)
+            if (code.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) codeErhalten(context, code)
         }
     }
 }
