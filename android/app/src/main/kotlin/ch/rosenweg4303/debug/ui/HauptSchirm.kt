@@ -15,16 +15,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,16 +45,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.rosenweg4303.debug.R
+import ch.rosenweg4303.debug.bewilligung.Anfrage
+import ch.rosenweg4303.debug.bewilligung.Bewilligungen
 import ch.rosenweg4303.debug.dienst.Freigabe
 import ch.rosenweg4303.debug.geraet.AdbWeg
 import ch.rosenweg4303.debug.geraet.Netz
+import kotlinx.coroutines.delay
+import java.text.DateFormat
+import java.util.Date
 
 private val SCHALTER_GROESSE = 220.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HauptSchirm(umschalten: () -> Unit, einstellungen: () -> Unit) {
+fun HauptSchirm(
+    umschalten: () -> Unit,
+    einstellungen: () -> Unit,
+    koppeln: () -> Unit,
+    entwickleroptionen: () -> Unit,
+    entscheiden: (sitzung: Long, erlaubt: Boolean) -> Unit,
+) {
     val zustand by Freigabe.zustand.collectAsStateWithLifecycle()
+    val offen by Bewilligungen.offen.collectAsStateWithLifecycle()
+    val verlauf by Bewilligungen.verlauf.collectAsStateWithLifecycle()
+    offen.firstOrNull()?.let { BewilligungsDialog(it, entscheiden) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -72,7 +92,8 @@ fun HauptSchirm(umschalten: () -> Unit, einstellungen: () -> Unit) {
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            StandKarte(zustand)
+            StandKarte(zustand, koppeln, entwickleroptionen)
+            if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
             GrenzenKarte(zustand.adbWeg)
         }
     }
@@ -101,7 +122,7 @@ private fun GrosserSchalter(an: Boolean, umschalten: () -> Unit) {
 }
 
 @Composable
-private fun StandKarte(zustand: Freigabe.Zustand) {
+private fun StandKarte(zustand: Freigabe.Zustand, koppeln: () -> Unit, entwickleroptionen: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.stand_titel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -110,15 +131,81 @@ private fun StandKarte(zustand: Freigabe.Zustand) {
                 Freigabe.Tunnel.VERBINDE -> R.string.tunnel_verbinde
                 Freigabe.Tunnel.VERBUNDEN -> R.string.tunnel_verbunden
                 Freigabe.Tunnel.GETRENNT -> R.string.tunnel_getrennt
+                Freigabe.Tunnel.NICHT_ANGEMELDET -> R.string.tunnel_nicht_angemeldet
             }
             Zeile(stringResource(R.string.stand_tunnel), stringResource(tunnel))
             Zeile(stringResource(R.string.stand_port), zustand.port?.toString() ?: stringResource(R.string.port_noch_keiner))
             val weg = if (zustand.adbWeg == AdbWeg.DRAHTLOS) R.string.adb_drahtlos else R.string.adb_5555
-            Zeile(stringResource(R.string.stand_adb), stringResource(weg))
-            Text(stringResource(R.string.geruest_hinweis), style = MaterialTheme.typography.bodySmall)
+            Zeile(stringResource(R.string.stand_weg), stringResource(weg))
+            val adb = when (zustand.adb) {
+                Freigabe.Adb.UNBEKANNT -> R.string.adb_unbekannt
+                Freigabe.Adb.VERBINDE -> R.string.adb_verbinde
+                Freigabe.Adb.BEREIT_DRAHTLOS, Freigabe.Adb.BEREIT_5555 -> R.string.adb_bereit
+                Freigabe.Adb.KOPPLUNG_NOETIG -> R.string.adb_kopplung_noetig
+                Freigabe.Adb.DRAHTLOS_AUS -> R.string.adb_drahtlos_aus
+                Freigabe.Adb.NICHT_ERREICHBAR ->
+                    if (zustand.adbWeg == AdbWeg.TCP_5555) R.string.adb_5555_zu else R.string.adb_nicht_erreichbar
+            }
+            Zeile(stringResource(R.string.stand_adb), stringResource(adb))
+            when (zustand.adb) {
+                Freigabe.Adb.KOPPLUNG_NOETIG -> {
+                    Text(stringResource(R.string.kopplung_anleitung), style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = koppeln) { Text(stringResource(R.string.kopplung_starten)) }
+                }
+                Freigabe.Adb.DRAHTLOS_AUS, Freigabe.Adb.NICHT_ERREICHBAR ->
+                    OutlinedButton(onClick = entwickleroptionen) { Text(stringResource(R.string.entwickleroptionen)) }
+                else -> Unit
+            }
         }
     }
 }
+
+@Composable
+private fun VerlaufKarte(verlauf: List<Bewilligungen.Eintrag>) {
+    val format = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.verlauf_titel), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            verlauf.forEach { e ->
+                val was = when (e.erlaubt) {
+                    true -> R.string.verlauf_erlaubt
+                    false -> R.string.verlauf_abgelehnt
+                    null -> R.string.verlauf_verfallen
+                }
+                val wer = e.anfrage.benutzer ?: e.anfrage.quelle
+                Zeile("${format.format(Date(e.zeit))} · $wer", stringResource(was))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BewilligungsDialog(a: Anfrage, entscheiden: (Long, Boolean) -> Unit) {
+    val context = LocalContext.current
+    var rest by remember(a.sitzung) { mutableLongStateOf(restSekunden(a)) }
+    LaunchedEffect(a.sitzung) {
+        while (rest > 0) {
+            delay(SEKUNDE_MS)
+            rest = restSekunden(a)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.anfrage_titel)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(Bewilligungen.beschreibung(context, a))
+                Text(stringResource(R.string.anfrage_rest, rest), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { Button(onClick = { entscheiden(a.sitzung, true) }) { Text(stringResource(R.string.erlauben)) } },
+        dismissButton = { TextButton(onClick = { entscheiden(a.sitzung, false) }) { Text(stringResource(R.string.ablehnen)) } },
+    )
+}
+
+private const val SEKUNDE_MS = 1000L
+
+private fun restSekunden(a: Anfrage) = ((a.ablauf - System.currentTimeMillis()) / SEKUNDE_MS).coerceAtLeast(0)
 
 @Composable
 private fun GrenzenKarte(weg: AdbWeg) {

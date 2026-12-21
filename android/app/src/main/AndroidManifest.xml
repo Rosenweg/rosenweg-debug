@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- mDNS-Suche nach _adb-tls-pairing/_adb-tls-connect (NsdManager) -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Wird nie ueber Play erteilt: einmal ueber die eigene ADB-Verbindung (pm grant), nur fuer
+         adb_wifi_enabled (docs/play-richtlinien.md) -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Fossify Commons bringt diese mit; Rosenweg Debug braucht sie nicht -->
     <uses-permission
@@ -40,6 +47,14 @@
             android:name=".ui.EinstellungenActivity"
             android:exported="false"
             android:parentActivityName=".ui.HauptActivity" />
+
+        <receiver
+            android:name=".adb.Kopplung$Empfaenger"
+            android:exported="false" />
+
+        <receiver
+            android:name=".bewilligung.Bewilligungen$Empfaenger"
+            android:exported="false" />
 
         <!-- Laeuft nur, solange der grosse Schalter an ist; kein Start beim Hochfahren -->
         <service

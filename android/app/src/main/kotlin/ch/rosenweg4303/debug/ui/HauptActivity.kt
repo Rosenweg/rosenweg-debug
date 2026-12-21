@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm
 import ch.rosenweg4303.debug.R
+import ch.rosenweg4303.debug.adb.Kopplung
+import ch.rosenweg4303.debug.bewilligung.Bewilligungen
 import ch.rosenweg4303.debug.dienst.Freigabe
 import org.fossify.commons.compose.extensions.enableEdgeToEdgeSimple
 import org.fossify.commons.compose.theme.AppThemeSurface
@@ -35,6 +38,9 @@ class HauptActivity : ComponentActivity() {
                 HauptSchirm(
                     umschalten = ::umschalten,
                     einstellungen = { startActivity(Intent(this, EinstellungenActivity::class.java)) },
+                    koppeln = ::koppeln,
+                    entwickleroptionen = ::entwickleroptionen,
+                    entscheiden = { sitzung, ja -> Bewilligungen.entscheiden(this, sitzung, ja) },
                 )
             }
         }
@@ -44,6 +50,19 @@ class HauptActivity : ComponentActivity() {
         super.onResume()
         // Freigeben darf nur, wer mit dem Rosenweg-Konto oder der Rosenweg-Karte angemeldet ist
         RosenwegAnmeldeSchirm.zeigenFallsNoetig(this)
+    }
+
+    /** Kopplung (Android 11+): Benachrichtigung mit Codefeld zeigen und die Entwickleroptionen oeffnen. */
+    private fun koppeln() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Kopplung.starten(this)
+            entwickleroptionen()
+        }
+    }
+
+    private fun entwickleroptionen() {
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+            .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
     }
 
     private fun umschalten() {

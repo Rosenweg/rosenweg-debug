@@ -135,8 +135,14 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.bundles.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
+    implementation(libs.libadb)
+    implementation(libs.conscrypt)
+    implementation(libs.bouncycastle.pkix)
+    implementation(libs.bouncycastle.prov)
     debugImplementation(libs.compose.uiTooling.debug)
     testImplementation(libs.junit)
+    testImplementation(libs.json)
 }
 
 // detekt 1.23.x kennt als --jvm-target hoechstens 22 und laeuft nicht auf JDK 25 (CI: detekt-Job mit JDK 21)
