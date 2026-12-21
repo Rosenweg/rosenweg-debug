@@ -56,6 +56,23 @@ function verbindungOeffnen(): Promise<{ readable: ReadableStream<AdbPacketData>;
   });
 }
 
+/** Schritt mit Frist: lieber eine klare Meldung als ein stilles Hängen. */
+function mitFrist<T>(p: Promise<T>, was: string, ms = 20_000): Promise<T> {
+  return new Promise<T>((auf, ab) => {
+    const t = setTimeout(() => ab(new Error(`${was} dauert zu lange (${ms / 1000} s). Bitte neu laden und nochmals versuchen.`)), ms);
+    p.then(
+      (w) => {
+        clearTimeout(t);
+        auf(w);
+      },
+      (f: unknown) => {
+        clearTimeout(t);
+        ab(f instanceof Error ? f : new Error(String(f)));
+      },
+    );
+  });
+}
+
 async function starten(): Promise<void> {
   if (!/^[a-z2-7]{16}$/.test(geraet)) {
     zeigen("Unbekanntes Gerät");
@@ -68,23 +85,36 @@ async function starten(): Promise<void> {
   document.getElementById("titel")!.textContent = `Bildschirm ${geraet}`;
   zeigen("Bitte am Gerät erlauben …");
   const { readable, writable, ws } = await verbindungOeffnen();
+  // Der Server verlangt zum Schlüssel eine passende Signatur (wie adb). Tango schickt einen frisch
+  // erzeugten Schlüssel aber ohne Signatur: der erste Versuch in einem neuen Browser endete darum
+  // sofort mit «Schlüssel ohne passende Signatur». Also den Schlüssel vorher anlegen.
+  const speicher = new AdbWebCredentialStore("Rosenweg Debug");
+  let schluesselDa = false;
+  for await (const _ of speicher.iterateKeys()) {
+    schluesselDa = true;
+    break;
+  }
+  if (!schluesselDa) await speicher.generateKey();
   const transport = await AdbDaemonTransport.authenticate({
     serial: geraet,
     connection: { readable, writable },
-    credentialStore: new AdbWebCredentialStore("Rosenweg Debug"),
+    credentialStore: speicher,
   });
   const adb = new Adb(transport);
   document.getElementById("titel")!.textContent = `${transport.banner.model ?? geraet}`;
-  zeigen("Erlaubt – scrcpy wird gestartet …");
-
+  // Jeden Schritt anzeigen: bleibt es hängen, sieht man wo (21.12.2026: «erlaubt», danach nichts).
+  zeigen("Erlaubt – lade scrcpy …");
   const server = await fetch(BIN);
-  if (!server.body) throw new Error("scrcpy-server fehlt");
-  await AdbScrcpyClient.pushServer(adb, server.body as unknown as ReadableStream<Uint8Array>);
+  if (!server.ok || !server.body) throw new Error(`scrcpy-server fehlt (HTTP ${server.status})`);
+  zeigen("Erlaubt – übertrage scrcpy aufs Gerät …");
+  await mitFrist(AdbScrcpyClient.pushServer(adb, server.body as unknown as ReadableStream<Uint8Array>), "Übertragen von scrcpy aufs Gerät");
+  zeigen("Erlaubt – starte scrcpy auf dem Gerät …");
   const optionen = new AdbScrcpyOptionsLatest({ audio: false, control: true, maxSize: 1280, videoBitRate: 4_000_000, tunnelForward: true }, { version: VERSION });
-  const client = await AdbScrcpyClient.start(adb, DefaultServerPath, optionen);
+  const client = await mitFrist(AdbScrcpyClient.start(adb, DefaultServerPath, optionen), "Start von scrcpy auf dem Gerät");
   void client.output.pipeTo(new WritableStream({ write: (z) => console.debug("scrcpy:", z) }));
 
-  const video = await client.videoStream;
+  zeigen("Erlaubt – warte auf das Bild …");
+  const video = await mitFrist(Promise.resolve(client.videoStream), "Das erste Bild");
   if (!video) throw new Error("kein Videostrom");
   const canvas = document.createElement("canvas");
   bild.replaceChildren(canvas);
@@ -135,9 +165,11 @@ async function starten(): Promise<void> {
     ws.close();
     zeigen("getrennt");
     knoepfe.hidden = true;
+    // zurück zur Übersicht (Stefan 21.12.2026)
+    location.href = "/";
   };
   ws.addEventListener("close", () => {
-    zeigen("Verbindung beendet (am Gerät abgelehnt oder getrennt)");
+    if (!stand.textContent?.startsWith("Fehler")) zeigen("Verbindung beendet (am Gerät abgelehnt oder getrennt)");
     knoepfe.hidden = true;
     decoder.dispose();
   });

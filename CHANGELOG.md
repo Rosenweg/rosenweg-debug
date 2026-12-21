@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.7
+
+- Solange jemand zugreift, steht es fest in der Benachrichtigungsleiste des Geräts («Bildschirm wird
+  gerade übertragen» bzw. «Die Technik ist gerade verbunden», mit Name oder Quelle). Die Meldung
+  lässt sich nicht wegwischen und verschwindet, wenn die letzte Sitzung endet.
+- Web, Bildschirm: Der erste Versuch in einem neuen Browser endete sofort («Schlüssel ohne passende
+  Signatur»): Der Browser schickte seinen frisch erzeugten Schlüssel ohne Signatur. Der Schlüssel
+  wird jetzt vorher angelegt.
+- Web, Bildschirm: «Trennen» führt zurück zur Geräteübersicht.
+
 ## 0.1.6
 
 - Hänger nach der Kopplung behoben (Samsung, Android 17): Beim Umschalten auf Port 5555 startet
