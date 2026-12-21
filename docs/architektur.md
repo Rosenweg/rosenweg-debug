@@ -292,7 +292,7 @@ ws-scrcpy wurde verworfen: seit Jahren ohne Pflege und braucht einen adb-Server 
 |---|---|---|
 | `443` Tunnel (`/geraet/tunnel`) | überall, wo die Geräte sind (über Edge-Traefik wie die anderen Rosenweg-Dienste) | HTTPS/WSS |
 | `443` Web-Übersicht | GBT, hinter authentik (Gruppe technik) | HTTPS/WSS |
-| `41000–41999` ADB-Ports | **ganzes GBT ausser Guest-Netz**, IPv4 und IPv6 | TCP |
+| `41000–41999` ADB-Ports | **ganzes GBT ausser Guest-Netz**, IPv4 und IPv6, Name `debug-adb.rosenweg4303.ch` (nur intern) | TCP |
 
 - Der CT bekommt eine IPv4- **und** eine IPv6-Adresse; IPv6 wird nie abgeschaltet. Jede Regel gibt
   es doppelt (`ip` und `ip6`) in einer `inet`-Tabelle von nftables.
@@ -300,7 +300,12 @@ ws-scrcpy wurde verworfen: seit Jahren ohne Pflege und braucht einen adb-Server 
   (alle «corporate»-Netze) und die WireGuard-Netze `192.168.9.0/24`, `192.168.14.0/24`; IPv6
   `2a02:16a:1400::/56` (Prefix Delegation). Gesperrt vor allem anderen: Guest `192.168.2.0/24` und
   `2a02:16a:1400:10::/64`.
-- Traefik reicht die ADB-Ports **nicht** weiter; sie gehen direkt auf den CT.
+- Traefik reicht die ADB-Ports **nicht** weiter; sie gehen direkt auf den CT. Darum zwei Namen:
+  `debug.rosenweg4303.ch` (Edge, auch intern) und `debug-adb.rosenweg4303.ch` (nur UDM-DNS, direkt CT 154).
+- Auf der UDM (Zonen-Firewall) je Gebäude-Zone und `Vpn` eine Regel «… → Rosenweg Debug ADB» mit
+  «(IPv6)»-Schwester (Objekte «Rosenweg Debug IPv4/IPv6», «Rosenweg Debug ADB»); `Hotspot` hat keine.
+- Die Quell-IP in der Bewilligung nimmt der Server aus `X-Real-Ip` nur, wenn die Verbindung von der Edge
+  (`RW_DEBUG_PROXYS`, Vorgabe `100.64.2.40`) kommt; sonst die Socket-Adresse.
 
 ## Grenzen, die die App anzeigt
 
@@ -336,12 +341,11 @@ docs/      diese Doku, Play-Richtlinien
    Selbst-Erteilung `WRITE_SECURE_SETTINGS`, Bewilligungs-Dialog.
 3. **Server:** Tunnel, ADB-Transport mit AUTH-Spiel und Anhalten, Port-Register, Web-Übersicht mit
    authentik, Browser-Bildschirm.
-4. **CT auf pve2** einrichten (nach Freigabe), authentik-Provider, Traefik-Route, Firewall nach Rückfrage.
+4. **CT auf pve2** – erledigt 21.12.2026: CT 154, authentik, Traefik, DNS, UDM-Regeln (siehe `ct/README.md`).
 5. **Test** auf echten Geräten (Android 8, 10, 11, 14, 16), dann Katalog/Play.
 
 ## Offene Punkte
 
-- **Name/Adresse** des CT (Vorschlag: `debug.rosenweg4303.ch`, nächste freie CT-Nummer auf pve2).
 - **Über-Seite:** commons-rosenweg leitet den Quelltext-Link aus dem Paketnamen ab
   (`github.com/Rosenweg/debug-rosenweg`); für `rosenweg-debug` braucht `RosenwegUeber.quelltext`
   einen Eintrag (kleiner commons-PR, mit Etappe 2).

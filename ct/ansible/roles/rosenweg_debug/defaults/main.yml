@@ -12,7 +12,8 @@ rw_debug_port_von: 41000
 rw_debug_port_bis: 41999
 rw_debug_adb_adresse: "::"
 rw_debug_oeffentliche_url: https://debug.rosenweg4303.ch
-rw_debug_adb_name: debug.rosenweg4303.ch
+# Nur intern (UDM-DNS A .72 / AAAA ::72); debug.rosenweg4303.ch zeigt auf die Edge.
+rw_debug_adb_name: debug-adb.rosenweg4303.ch
 # Prüfung der Geräte-Token (authentik- und Karten-Token) über die Webseite
 rw_debug_anmeldung_url: https://www.rosenweg4303.ch/api/auth/me
 rw_debug_authentik_issuer: https://auth.rosenweg4303.ch/application/o/rosenweg-debug/

@@ -10,7 +10,7 @@ export interface Konfig {
   portBis: number;
   /** Öffentliche Adresse der Web-Übersicht (Redirect-URI, Origin-Prüfung), z. B. https://debug.rosenweg4303.ch */
   oeffentlicheUrl: string;
-  /** Rechnername für `adb connect <name>:<port>` in der Übersicht. */
+  /** Rechnername für `adb connect <name>:<port>` (nur intern, zeigt direkt auf den CT). */
   adbName: string;
   /** authentik: Aussteller (Issuer) für OIDC. */
   authentikIssuer: string;
@@ -52,7 +52,7 @@ export function konfigLesen(webVorgabe = new URL("./statisch/", import.meta.url)
     portVon: zahl("RW_DEBUG_PORT_VON", 41000),
     portBis: zahl("RW_DEBUG_PORT_BIS", 41999),
     oeffentlicheUrl: text("RW_DEBUG_OEFFENTLICHE_URL", "https://debug.rosenweg4303.ch").replace(/\/+$/, ""),
-    adbName: text("RW_DEBUG_ADB_NAME", "debug.rosenweg4303.ch"),
+    adbName: text("RW_DEBUG_ADB_NAME", "debug-adb.rosenweg4303.ch"),
     authentikIssuer: text("RW_DEBUG_AUTHENTIK_ISSUER", "https://auth.rosenweg4303.ch/application/o/rosenweg-debug/"),
     oidcClientId: text("RW_DEBUG_OIDC_CLIENT_ID", ""),
     oidcClientSecret: text("RW_DEBUG_OIDC_CLIENT_SECRET", ""),
