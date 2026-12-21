@@ -1,0 +1,6 @@
+# Rosenweg Debug: Server im CT einrichten. Aufruf siehe ct/README.md.
+- name: Rosenweg Debug einrichten
+  hosts: rosenweg_debug
+  become: true
+  roles:
+    - rosenweg_debug

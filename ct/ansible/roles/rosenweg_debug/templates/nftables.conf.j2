@@ -1,0 +1,32 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Rosenweg Debug: IPv4 und IPv6 in einer inet-Tabelle (IPv6 nie abschalten).
+flush ruleset
+
+table inet rosenweg_debug {
+    set http_v4 { type ipv4_addr; flags interval; {% if rw_debug_http_netze_v4 %}elements = { {{ rw_debug_http_netze_v4 | join(', ') }} }{% endif %} }
+    set http_v6 { type ipv6_addr; flags interval; {% if rw_debug_http_netze_v6 %}elements = { {{ rw_debug_http_netze_v6 | join(', ') }} }{% endif %} }
+    set adb_v4 { type ipv4_addr; flags interval; {% if rw_debug_adb_netze_v4 %}elements = { {{ rw_debug_adb_netze_v4 | join(', ') }} }{% endif %} }
+    set adb_v6 { type ipv6_addr; flags interval; {% if rw_debug_adb_netze_v6 %}elements = { {{ rw_debug_adb_netze_v6 | join(', ') }} }{% endif %} }
+    set gesperrt_v4 { type ipv4_addr; flags interval; {% if rw_debug_adb_gesperrt_v4 %}elements = { {{ rw_debug_adb_gesperrt_v4 | join(', ') }} }{% endif %} }
+    set gesperrt_v6 { type ipv6_addr; flags interval; {% if rw_debug_adb_gesperrt_v6 %}elements = { {{ rw_debug_adb_gesperrt_v6 | join(', ') }} }{% endif %} }
+
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+        iif lo accept
+        meta l4proto { icmp, ipv6-icmp } accept
+
+        tcp dport 22 ip saddr 100.64.0.0/10 accept
+
+        tcp dport {{ rw_debug_http_port }} ip saddr @http_v4 accept
+        tcp dport {{ rw_debug_http_port }} ip6 saddr @http_v6 accept
+
+        # ADB-Ports: jede Verbindung muss zusaetzlich am Geraet bewilligt werden
+        tcp dport {{ rw_debug_port_von }}-{{ rw_debug_port_bis }} ip saddr @gesperrt_v4 drop
+        tcp dport {{ rw_debug_port_von }}-{{ rw_debug_port_bis }} ip6 saddr @gesperrt_v6 drop
+        tcp dport {{ rw_debug_port_von }}-{{ rw_debug_port_bis }} ip saddr @adb_v4 accept
+        tcp dport {{ rw_debug_port_von }}-{{ rw_debug_port_bis }} ip6 saddr @adb_v6 accept
+    }
+}
