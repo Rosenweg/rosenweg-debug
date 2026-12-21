@@ -25,6 +25,8 @@ function cookie(gruppen: string[], bis = Date.now() + 60_000): string {
 beforeAll(async () => {
   const web = mkdtempSync(join(tmpdir(), "rwdebug-web-"));
   writeFileSync(join(web, "index.html"), "<h1>Liste</h1>");
+  writeFileSync(join(web, "rosenweg.css"), "body{}");
+  writeFileSync(join(web, "logo-rosenweg-technik.png"), "png");
   register = new Register(":memory:");
   const verwaltung = new Verwaltung({ register, bereich: { von: 42300, bis: 42310 }, adbAdresse: "::", frist: 5, protokoll: () => {} });
   server = appErstellen({
@@ -61,6 +63,12 @@ describe("Web-Zugang", () => {
     const r = await fetch(`${basis}/anmelden/zurueck?error=invalid_request&state=s`, { headers: { cookie: `rwdebug_anmeldung=${vorgang}` } });
     expect(r.status).toBe(403);
     expect(await r.text()).toContain("invalid_request");
+  });
+
+  it("Design-Dateien ohne Anmeldung, Seiten nur mit", async () => {
+    expect((await fetch(`${basis}/rosenweg.css`)).status).toBe(200);
+    expect((await fetch(`${basis}/logo-rosenweg-technik.png`)).status).toBe(200);
+    expect((await fetch(`${basis}/index.html`, { redirect: "manual" })).status).toBe(302);
   });
 
   it("/gesund ohne Anmeldung", async () => {

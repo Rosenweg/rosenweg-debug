@@ -38,19 +38,31 @@ async function laden(): Promise<void> {
     return;
   }
   const { geraete } = (await r.json()) as { geraete: Geraet[] };
-  const body = document.querySelector("#geraete tbody")!;
-  body.replaceChildren();
+  const liste = document.getElementById("geraete")!;
+  liste.replaceChildren();
   document.getElementById("leer")!.hidden = geraete.length > 0;
   for (const g of geraete) {
-    const tr = el("tr");
-    const name = el("td");
-    name.append(el("strong", `${g.hersteller} ${g.modell}`.trim() || g.geraeteId), el("br"), el("small", `Android ${g.android} · ${g.geraeteId}`));
-    const stand = el("td", g.verbunden ? "verbunden" : "nicht verbunden", g.verbunden ? "an" : "aus");
-    const adb = el("td");
-    adb.append(el("code", g.adbConnect), el("br"), el("small", g.verbunden ? (ADB_TEXT[g.adb ?? "keiner"] ?? g.adb ?? "") : "Port zu"));
-    const person = el("td", g.person || g.personEmail);
-    const zuletzt = el("td", zeit(g.zuletzt));
-    const aktionen = el("td");
+    const karte = el("section", undefined, "karte geraet");
+    const kopf = el("div");
+    kopf.append(
+      el("h2", `${g.hersteller} ${g.modell}`.trim() || g.geraeteId),
+      el("div", `Android ${g.android} · ${g.geraeteId}`, "klein"),
+    );
+    const stand = el("span", g.verbunden ? "verbunden" : "nicht verbunden", g.verbunden ? "pille" : "pille aus");
+    const angaben = el("div", undefined, "angaben");
+    const angabe = (titel: string, wert: string) => {
+      const d = el("div");
+      d.append(el("div", titel, "titel"), el("div", wert, "wert"));
+      return d;
+    };
+    angaben.append(
+      angabe("ADB", g.verbunden ? (ADB_TEXT[g.adb ?? "keiner"] ?? g.adb ?? "") : "Port zu"),
+      angabe("Freigegeben von", g.person || g.personEmail),
+      angabe("Zuletzt", zeit(g.zuletzt)),
+    );
+    const verbindung = el("div", undefined, "verbindung");
+    verbindung.append(el("code", g.adbConnect));
+    const aktionen = el("div");
     if (g.verbunden) {
       const a = el("a", "Bildschirm", "knopf");
       a.href = `/bildschirm.html?geraet=${encodeURIComponent(g.geraeteId)}`;
@@ -66,8 +78,11 @@ async function laden(): Promise<void> {
       };
       aktionen.append(b);
     }
-    tr.append(name, stand, adb, person, zuletzt, aktionen);
-    body.append(tr);
+    const rechts = el("div");
+    rechts.style.textAlign = "right";
+    rechts.append(stand);
+    karte.append(kopf, rechts, verbindung, angaben, aktionen);
+    liste.append(karte);
   }
 }
 

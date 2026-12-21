@@ -1,97 +1,66 @@
-:root {
-  --gruen: #2e6b4f;
-  --grund: #fff8f7;
-  --schrift: #22191a;
-  --rahmen: #d8c2c3;
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+/* Nur Seiteneigenes; das Rosenweg-Design steht in public/rosenweg.css. */
+.geraete {
+  display: grid;
+  gap: 16px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --grund: #1a1112;
-    --schrift: #f0dedf;
-    --rahmen: #534344;
+.geraet {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 16px;
+  align-items: start;
+}
+.geraet h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 2px;
+}
+.geraet .klein {
+  font-size: 13px;
+  color: var(--leise);
+}
+.geraet .angaben {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.geraet .angaben > div {
+  min-width: 0;
+}
+.geraet .wert {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--stark);
+}
+.geraet .verbindung {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .innen {
+    padding: 0 16px;
+  }
+  .geraet .angaben {
+    grid-template-columns: 1fr;
   }
 }
-body {
-  margin: 0;
-  background: var(--grund);
-  color: var(--schrift);
-}
-header {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: var(--gruen);
-  color: #fff;
-}
-header h1 {
-  font-size: 1.2rem;
-  margin: 0;
-  flex: 1;
-}
-header a {
-  color: #fff;
-}
-main {
-  padding: 1rem;
-}
-.hinweis {
-  opacity: 0.8;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-th,
-td {
-  text-align: left;
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--rahmen);
-  vertical-align: top;
-}
-code {
-  font-size: 0.9em;
-  user-select: all;
-}
-.an {
-  color: var(--gruen);
-  font-weight: 600;
-}
-.aus {
-  opacity: 0.6;
-}
-button,
-.knopf {
-  background: var(--gruen);
-  color: #fff;
-  border: 0;
-  border-radius: 0.4rem;
-  padding: 0.35rem 0.7rem;
-  cursor: pointer;
-  text-decoration: none;
-  font: inherit;
-}
-button.leise {
-  background: transparent;
-  color: inherit;
-  border: 1px solid var(--rahmen);
-}
-.bildschirm main {
+
+.bildschirm main .innen {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
 }
 #bild canvas {
-  max-height: calc(100vh - 9rem);
+  max-height: calc(100vh - 12rem);
   max-width: 100%;
   touch-action: none;
   background: #000;
-  border-radius: 0.5rem;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
 }
 #knoepfe {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }

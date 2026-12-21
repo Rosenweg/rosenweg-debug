@@ -70,12 +70,19 @@ function json(res: ServerResponse, status: number, daten: unknown): void {
   res.end(JSON.stringify(daten));
 }
 
+/** Seiten, die der Server selbst schreibt (Anmeldung, Fehler), im Rosenweg-Design (public/rosenweg.css). */
 function html(res: ServerResponse, status: number, titel: string, text: string): void {
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SICHERHEIT });
-  res.end(`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title>
-<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1 style="color:#2E6B4F">${esc(titel)}</h1><p>${esc(text)}</p><p><a href="/anmelden">Neu anmelden</a></p></body></html>`);
+  res.end(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2e6b4f"><title>${esc(titel)} – Rosenweg Debug</title><link rel="icon" href="/symbol.png"><link rel="stylesheet" href="/rosenweg.css"></head>
+<body><header class="kopf"><div class="innen"><div class="kopfzeile"><span class="marke"><img src="/logo-rosenweg-technik.png" alt=""><span>Rosenweg Technik</span></span></div>
+<h1>Rosenweg Debug</h1></div></header>
+<main><div class="innen"><div class="karte"><div class="titel">${esc(titel)}</div><p>${esc(text)}</p><p><a class="knopf" href="/anmelden">Neu anmelden</a></p></div></div></main></body></html>`);
 }
+
+/** Ohne Anmeldung erreichbar, damit auch Anmelde- und Fehlerseiten im Rosenweg-Design erscheinen. */
+const OEFFENTLICH = new Set(["/rosenweg.css", "/logo-rosenweg-technik.png", "/symbol.png"]);
 
 export function appErstellen(o: AppOptionen): Server {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
@@ -116,6 +123,7 @@ export function appErstellen(o: AppOptionen): Server {
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }).end("ok\n");
       return;
     }
+    if (req.method === "GET" && OEFFENTLICH.has(pfad) && (await statisch(pfad, res))) return;
     if (!o.anmeldung) {
       html(res, 503, "Rosenweg Debug", "Die Web-Übersicht ist noch nicht eingerichtet (OIDC fehlt).");
       return;
