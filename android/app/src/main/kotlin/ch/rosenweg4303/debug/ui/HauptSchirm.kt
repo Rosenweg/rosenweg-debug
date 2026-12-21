@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.rosenweg4303.debug.R
 import ch.rosenweg4303.debug.bewilligung.Anfrage
@@ -52,6 +54,7 @@ import ch.rosenweg4303.debug.bewilligung.Bewilligungen
 import ch.rosenweg4303.debug.dienst.Freigabe
 import ch.rosenweg4303.debug.geraet.AdbWeg
 import ch.rosenweg4303.debug.geraet.Netz
+import ch.rosenweg4303.debug.geraet.NichtStoeren
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -102,9 +105,37 @@ fun HauptSchirm(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                if (zustand.an) NichtStoerenKarte()
                 StandKarte(zustand, koppeln, entwickleroptionen)
                 if (verlauf.isNotEmpty()) VerlaufKarte(verlauf)
                 GrenzenKarte(zustand.adbWeg, adb = zustand.adb)
+            }
+        }
+    }
+}
+
+/** Hinweis, wenn «Bitte nicht stoeren» das Pop-up der Verbindungsanfragen unterdrueckt (siehe [NichtStoeren]). */
+@Composable
+private fun NichtStoerenKarte() {
+    val context = LocalContext.current
+    var blockiert by remember { mutableStateOf(false) }
+    // Beim Zurueckkommen aus den Einstellungen neu pruefen
+    LifecycleResumeEffect(Unit) {
+        blockiert = NichtStoeren.blockiertAnfragen(context)
+        onPauseOrDispose { }
+    }
+    if (!blockiert) return
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.nicht_stoeren_titel),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Text(stringResource(R.string.nicht_stoeren_text))
+            OutlinedButton(onClick = { context.startActivity(NichtStoeren.einstellungen(context)) }) {
+                Text(stringResource(R.string.nicht_stoeren_knopf))
             }
         }
     }
