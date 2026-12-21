@@ -3,34 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2e6b4f" />
     <title>Rosenweg Debug</title>
+    <link rel="icon" href="/symbol.png" />
+    <link rel="stylesheet" href="/rosenweg.css" />
     <link rel="stylesheet" href="./src/stil.css" />
   </head>
   <body>
-    <header>
-      <h1>Rosenweg Debug</h1>
-      <span id="ich"></span>
-      <a href="/abmelden">Abmelden</a>
+    <header class="kopf">
+      <div class="innen">
+        <div class="kopfzeile">
+          <a class="marke" href="/"><img src="/logo-rosenweg-technik.png" alt="" /><span>Rosenweg Technik</span></a>
+          <div class="wer"><span id="ich"></span><a href="/abmelden">Abmelden</a></div>
+        </div>
+        <h1>Rosenweg Debug</h1>
+        <p>Freigegebene Handys mit festem ADB-Port. Jede Verbindung muss am Handy erlaubt werden; ohne Antwort ist sie nach 30&nbsp;Sekunden abgelehnt.</p>
+      </div>
     </header>
     <main>
-      <p class="hinweis">
-        Jede Verbindung (adb oder Bildschirm) muss am Gerät erlaubt werden. Ohne Antwort wird sie nach
-        30&nbsp;Sekunden abgelehnt.
-      </p>
-      <table id="geraete">
-        <thead>
-          <tr>
-            <th>Gerät</th>
-            <th>Stand</th>
-            <th>ADB</th>
-            <th>Freigegeben von</th>
-            <th>Zuletzt</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <p id="leer" hidden>Noch keine Geräte.</p>
+      <div class="innen">
+        <div id="geraete" class="geraete"></div>
+        <div id="leer" class="karte" hidden>
+          <div class="titel">Noch keine Geräte</div>
+          <p>Ein Handy erscheint hier, sobald jemand in der App «Rosenweg Debug» den Schalter einschaltet.</p>
+        </div>
+        <p class="fuss">ADB-Verbindungen gehen nur aus dem Rosenweg-Netz (ohne Gäste-WLAN).</p>
+      </div>
     </main>
     <script type="module" src="./src/liste.ts"></script>
   </body>

@@ -1,0 +1,221 @@
+/*
+ * Rosenweg-Design für die Seiten von Rosenweg Debug. Aufbau, Schrift, Kopf mit rundem Logo, Karten und
+ * Farben wie die Rosenweg-Seiten ohne fremde CDNs (Website speedtest-lxc/index.html, isp.*). Akzent ist
+ * das Technik-Grün der App (Stefan 21.12.2026: «Das Grün kann sie behalten»). Hell/Dunkel folgt dem
+ * System, wie die Anmeldung bei authentik (Brand «Rosenweg», Thema automatisch).
+ * Auch für die Seiten, die der Server selbst schreibt (Anmeldung, Fehler): darum unveränderlicher Name.
+ */
+:root {
+  color-scheme: light dark;
+  --slate-50: #f8fafc;
+  --slate-200: #e2e8f0;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-700: #334155;
+  --slate-900: #0f172a;
+  --gruen-dunkel: #1f4d38;
+  --gruen: #2e6b4f;
+  --gruen-hell: #3f8f6a;
+  --gruen-blass: #d1fae5;
+  --rot: #dc2626;
+  --grund: var(--slate-50);
+  --karte: #fff;
+  --rahmen: var(--slate-200);
+  --schrift: var(--slate-900);
+  --leise: var(--slate-500);
+  --stark: var(--slate-700);
+  --marke-weich: #ecfdf5;
+  --code: #f1f5f9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #0b1220;
+    --karte: #111a2b;
+    --rahmen: #24324a;
+    --schrift: #e2e8f0;
+    --leise: #94a3b8;
+    --stark: #cbd5e1;
+    --marke-weich: #12392a;
+    --code: #0f1a2e;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--grund);
+  color: var(--schrift);
+  line-height: 1.45;
+}
+a {
+  color: var(--gruen-hell);
+}
+.innen {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Kopf */
+header.kopf {
+  background: linear-gradient(135deg, var(--gruen-dunkel), var(--gruen) 55%, var(--gruen-hell));
+  color: #fff;
+}
+header.kopf .innen {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+.kopfzeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.marke {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gruen-blass);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  text-decoration: none;
+}
+.marke img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  padding: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.wer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--gruen-blass);
+}
+.wer a {
+  color: #fff;
+  font-weight: 600;
+}
+header.kopf h1 {
+  font-size: clamp(28px, 6vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 12px 0 6px;
+}
+header.kopf p {
+  color: #e7f6ee;
+  font-size: 16px;
+  margin: 0;
+  max-width: 640px;
+}
+header.kopf.schmal .innen {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+header.kopf.schmal h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+/* Inhalt */
+main .innen {
+  padding-top: 24px;
+  padding-bottom: 40px;
+}
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--rahmen);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  padding: 20px 24px;
+}
+.karte + .karte {
+  margin-top: 16px;
+}
+.titel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--leise);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.hinweis {
+  font-size: 14px;
+  color: var(--leise);
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: var(--code);
+  border: 1px solid var(--rahmen);
+  border-radius: 8px;
+  padding: 2px 6px;
+  user-select: all;
+  word-break: break-all;
+}
+.pille {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--marke-weich);
+  color: var(--gruen-hell);
+}
+.pille.aus {
+  background: var(--code);
+  color: var(--leise);
+}
+
+/* Knöpfe */
+button,
+.knopf {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--gruen);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background 0.2s, transform 0.1s;
+}
+button:hover,
+.knopf:hover {
+  background: var(--gruen-dunkel);
+}
+button:active,
+.knopf:active {
+  transform: scale(0.98);
+}
+button.leise,
+.knopf.leise {
+  background: transparent;
+  color: var(--stark);
+  border: 1px solid var(--rahmen);
+}
+button.gefahr {
+  background: var(--rot);
+}
+
+/* Fuss */
+.fuss {
+  text-align: center;
+  margin-top: 18px;
+  color: var(--leise);
+  font-size: 13px;
+}
