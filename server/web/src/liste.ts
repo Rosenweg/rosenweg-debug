@@ -86,6 +86,61 @@ async function laden(): Promise<void> {
   }
 }
 
+interface Schluessel {
+  fingerabdruck: string;
+  kommentar: string;
+  name: string;
+  benanntVon: string;
+  zuletzt: number;
+  pauseBis: number | null;
+}
+
+async function schluesselSenden(f: string, was: string, daten: object = {}): Promise<void> {
+  const r = await fetch(`/web/api/schluessel/${f}/${was}`, {
+    method: "POST",
+    headers: { "x-rosenweg-debug": "1", "content-type": "application/json" },
+    body: JSON.stringify(daten),
+  });
+  if (!r.ok) alert("Das hat nicht geklappt. Bitte neu laden und nochmals versuchen.");
+  await schluesselLaden();
+}
+
+async function schluesselLaden(): Promise<void> {
+  const r = await fetch("/web/api/schluessel", { cache: "no-store" });
+  if (!r.ok) return;
+  const { schluessel } = (await r.json()) as { schluessel: Schluessel[] };
+  document.getElementById("schluessel-karte")!.hidden = schluessel.length === 0;
+  document.getElementById("schluessel")!.replaceChildren(
+    ...schluessel.map((s) => {
+      const zeile = el("div", undefined, "schluessel");
+      const text = el("div");
+      const laut = s.kommentar ? `laut Schlüssel: ${s.kommentar} · ` : "";
+      text.append(
+        el("div", s.name || "Ohne Namen", "wert"),
+        el("div", `${laut}zuletzt ${zeit(s.zuletzt)}${s.benanntVon ? ` · benannt von ${s.benanntVon}` : ""}`, "klein"),
+        el("div", s.fingerabdruck, "klein"),
+      );
+      const aktionen = el("div");
+      if (s.pauseBis) {
+        const p = el("button", "Pause aufheben", "leise");
+        p.type = "button";
+        p.title = `Fragt bis ${zeit(s.pauseBis)} nicht mehr am Handy an`;
+        p.onclick = () => void schluesselSenden(s.fingerabdruck, "pause-aufheben");
+        aktionen.append(p);
+      }
+      const b = el("button", s.name ? "Umbenennen" : "Benennen", "leise");
+      b.type = "button";
+      b.onclick = () => {
+        const name = prompt(`Name für den Schlüssel ${s.fingerabdruck} (leer = entfernen)`, s.name || s.kommentar);
+        if (name !== null) void schluesselSenden(s.fingerabdruck, "name", { name });
+      };
+      aktionen.append(b);
+      zeile.append(text, aktionen);
+      return zeile;
+    }),
+  );
+}
+
 async function ich(): Promise<void> {
   const r = await fetch("/web/api/ich");
   if (r.ok) document.getElementById("ich")!.textContent = ((await r.json()) as { name: string }).name;
@@ -93,4 +148,8 @@ async function ich(): Promise<void> {
 
 void ich();
 void laden();
-setInterval(() => void laden(), 10_000);
+void schluesselLaden();
+setInterval(() => {
+  void laden();
+  void schluesselLaden();
+}, 10_000);

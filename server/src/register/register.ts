@@ -19,6 +19,17 @@ export interface GeraetEintrag {
   zuletzt: number;
 }
 
+/** Schlüssel der Technik (ADB-Port), mit hinterlegtem Namen oder leer. */
+export interface AdbSchluesselEintrag {
+  fingerabdruck: string;
+  kommentar: string;
+  name: string;
+  benanntVon: string;
+  zuletzt: number;
+}
+
+const UNBENANNT_MAX = 50;
+
 interface Zeile {
   geraet_id: string;
   port: number;
@@ -57,6 +68,13 @@ export class Register implements PortSpeicher {
         person TEXT NOT NULL DEFAULT '',
         person_email TEXT NOT NULL DEFAULT '',
         erstmals INTEGER NOT NULL,
+        zuletzt INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS adb_schluessel (
+        fingerabdruck TEXT PRIMARY KEY,
+        kommentar TEXT NOT NULL DEFAULT '',
+        name TEXT NOT NULL DEFAULT '',
+        benannt_von TEXT NOT NULL DEFAULT '',
         zuletzt INTEGER NOT NULL
       );
     `);
@@ -99,6 +117,29 @@ export class Register implements PortSpeicher {
 
   alle(): GeraetEintrag[] {
     return (this.db.prepare("SELECT * FROM geraete ORDER BY zuletzt DESC").all() as unknown as Zeile[]).map(umwandeln);
+  }
+
+  /** ADB-Schlüssel der Technik hat sich gemeldet (Besitz bewiesen): merken, hinterlegten Namen liefern. */
+  schluesselGesehen(fingerabdruck: string, kommentar: string): string | null {
+    this.db.prepare(`INSERT INTO adb_schluessel (fingerabdruck, kommentar, zuletzt) VALUES (?, ?, ?)
+      ON CONFLICT (fingerabdruck) DO UPDATE SET kommentar = excluded.kommentar, zuletzt = excluded.zuletzt`)
+      .run(fingerabdruck, kommentar, Date.now());
+    // Unbenannte begrenzen: jeder im Netz kann beliebig viele Schlüssel erzeugen
+    this.db.prepare(`DELETE FROM adb_schluessel WHERE name = '' AND fingerabdruck NOT IN
+      (SELECT fingerabdruck FROM adb_schluessel WHERE name = '' ORDER BY zuletzt DESC, rowid DESC LIMIT ${UNBENANNT_MAX})`).run();
+    const z = this.db.prepare("SELECT name FROM adb_schluessel WHERE fingerabdruck = ?").get(fingerabdruck) as { name: string } | undefined;
+    return z?.name || null;
+  }
+
+  /** Namen hinterlegen (leer = entfernen); false, wenn der Schlüssel unbekannt ist. */
+  schluesselBenennen(fingerabdruck: string, name: string, von: string): boolean {
+    return this.db.prepare("UPDATE adb_schluessel SET name = ?, benannt_von = ? WHERE fingerabdruck = ?")
+      .run(name, name ? von : "", fingerabdruck).changes > 0;
+  }
+
+  schluessel(): AdbSchluesselEintrag[] {
+    return this.db.prepare(`SELECT fingerabdruck, kommentar, name, benannt_von AS benanntVon, zuletzt
+      FROM adb_schluessel ORDER BY name = '', zuletzt DESC`).all() as unknown as AdbSchluesselEintrag[];
   }
 
   schliessen(): void {

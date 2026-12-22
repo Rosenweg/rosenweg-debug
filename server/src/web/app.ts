@@ -1,3 +1,4 @@
+import { textSauber } from "../adb/schluessel.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
@@ -63,6 +64,23 @@ export function httpQuelle(req: IncomingMessage, vertraut: readonly string[] = [
     if (echt) return quelleText(echt, undefined).replace(/:0$/, "");
   }
   return quelleText(req.socket.remoteAddress, req.socket.remotePort);
+}
+
+/** Kleiner JSON-Körper; null, wenn zu gross oder unlesbar. */
+async function koerper(req: IncomingMessage): Promise<Record<string, unknown> | null> {
+  const teile: Buffer[] = [];
+  let laenge = 0;
+  for await (const t of req as AsyncIterable<Buffer>) {
+    laenge += t.length;
+    if (laenge > 4096) return null;
+    teile.push(t);
+  }
+  try {
+    const w: unknown = JSON.parse(Buffer.concat(teile).toString("utf8"));
+    return w && typeof w === "object" ? (w as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 function json(res: ServerResponse, status: number, daten: unknown): void {
@@ -157,6 +175,25 @@ export function appErstellen(o: AppOptionen): Server {
       if (o.verwaltung.istVerbunden(id)) return json(res, 409, { fehler: "Gerät ist verbunden" });
       o.register.vergessen(id);
       o.protokoll(`Gerät ${id} vergessen von ${person.name}`);
+      return json(res, 200, { ok: true });
+    }
+    if (pfad === "/web/api/schluessel" && req.method === "GET") {
+      return json(res, 200, { schluessel: o.register.schluessel().map((s) => ({ ...s, pauseBis: o.verwaltung.bremse.pauseBis(s.fingerabdruck) })) });
+    }
+    const schluessel = /^\/web\/api\/schluessel\/((?:[0-9a-f]{2}:){15}[0-9a-f]{2})\/(name|pause-aufheben)$/.exec(pfad);
+    if (schluessel && req.method === "POST") {
+      if (req.headers.origin !== origin || req.headers["x-rosenweg-debug"] !== "1") return json(res, 403, { fehler: "Herkunft" });
+      const f = schluessel[1]!;
+      if (schluessel[2] === "pause-aufheben") {
+        o.verwaltung.bremse.aufheben(f);
+        o.protokoll(`Schlüssel ${f}: Pause aufgehoben von ${person.name}`);
+        return json(res, 200, { ok: true });
+      }
+      const name = (await koerper(req))?.name;
+      if (typeof name !== "string") return json(res, 400, { fehler: "Name fehlt" });
+      const sauber = textSauber(name);
+      if (!o.register.schluesselBenennen(f, sauber, person.name || person.email)) return json(res, 404, { fehler: "Schlüssel unbekannt" });
+      o.protokoll(`Schlüssel ${f}: Name «${sauber}» von ${person.name}`);
       return json(res, 200, { ok: true });
     }
     if (req.method === "GET" && !pfad.startsWith("/web/api/") && (await statisch(pfad, res))) return;

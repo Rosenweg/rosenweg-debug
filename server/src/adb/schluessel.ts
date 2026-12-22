@@ -29,6 +29,11 @@ function ohneFuehrendeNullen(b: Uint8Array): Uint8Array {
   return b.subarray(i);
 }
 
+/** Fremder Text für die Anzeige am Gerät: eine Zeile, ohne Steuerzeichen, kurz. */
+export function textSauber(t: string, laenge = 60): string {
+  return t.replace(/[\p{C}\p{Z}]+/gu, " ").trim().slice(0, laenge);
+}
+
 /** Nutzdaten von AUTH RSAPUBLICKEY: `<base64> <kommentar>\0`. */
 export function schluesselLesen(daten: Uint8Array): AdbSchluessel {
   let text = Buffer.from(daten).toString("latin1");
@@ -60,7 +65,7 @@ export function schluesselLesen(daten: Uint8Array): AdbSchluessel {
   }
   const md5 = createHash("md5").update(roh).digest();
   const fingerabdruck = [...md5].map((x) => x.toString(16).padStart(2, "0")).join(":");
-  return { schluessel, fingerabdruck, kommentar };
+  return { schluessel, fingerabdruck, kommentar: textSauber(kommentar) };
 }
 
 /** Passt die Signatur (AUTH SIGNATURE) zum Token und Schlüssel? */

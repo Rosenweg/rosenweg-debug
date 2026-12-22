@@ -35,6 +35,31 @@
 .geraet .verbindung {
   grid-column: 1 / -1;
 }
+#schluessel-karte {
+  margin-top: 16px;
+}
+.schluessel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rahmen);
+}
+.schluessel > div {
+  min-width: 0;
+}
+.schluessel > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schluessel .klein {
+  font-size: 13px;
+  color: var(--leise);
+  overflow-wrap: anywhere;
+}
 @media (max-width: 640px) {
   .innen {
     padding: 0 16px;

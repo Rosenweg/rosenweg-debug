@@ -73,6 +73,8 @@
     <string name="anfrage_titel">Technik möchte sich verbinden</string>
     <string name="anfrage_art_adb">Verbindung mit adb (Shell, Logs, Installieren)</string>
     <string name="anfrage_art_bildschirm">Bildschirm ansehen und bedienen (Browser)</string>
+    <string name="anfrage_name">Wer: %1$s (bekannter Schlüssel)</string>
+    <string name="anfrage_kommentar">Nennt sich: %1$s (nicht geprüft)</string>
     <string name="anfrage_quelle">Von: %1$s</string>
     <string name="anfrage_benutzer">Person: %1$s</string>
     <string name="anfrage_fingerabdruck">Schlüssel: %1$s</string>
@@ -89,6 +91,12 @@
     <string name="kanal_freigabe_text">Zeigt an, solange das Gerät freigegeben ist.</string>
     <string name="kanal_anfragen">Verbindungsanfragen</string>
     <string name="kanal_anfragen_text">Fragt, ob sich die Technik verbinden darf.</string>
+    <string name="kanal_zugriff">Laufender Zugriff</string>
+    <string name="kanal_zugriff_text">Zeigt an, solange jemand dieses Gerät ansieht oder bedient.</string>
+    <string name="laufend_titel_bildschirm">Bildschirm wird gerade übertragen</string>
+    <string name="laufend_titel_adb">Die Technik ist gerade verbunden</string>
+    <string name="laufend_art_bildschirm">Bildschirm ansehen und bedienen</string>
+    <string name="laufend_art_adb">Verbindung mit adb</string>
     <string name="benachrichtigung_titel">Gerät freigegeben</string>
     <string name="benachrichtigung_text_port">Port %1$d · Jede Verbindung muss bewilligt werden</string>
     <string name="benachrichtigung_text">Jede Verbindung muss bewilligt werden</string>

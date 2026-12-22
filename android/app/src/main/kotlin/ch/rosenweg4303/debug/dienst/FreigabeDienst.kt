@@ -156,6 +156,7 @@ class FreigabeDienst : Service() {
         private const val TAG = "FreigabeDienst"
         const val KANAL_FREIGABE = "freigabe"
         const val KANAL_ANFRAGEN = "anfragen"
+        const val KANAL_ZUGRIFF = "zugriff"
         private const val BENACHRICHTIGUNG = 1
         private const val AKTION_AUS = "ch.rosenweg4303.debug.AUS"
         private const val PRUEFEN_MS = 30_000L
@@ -171,6 +172,10 @@ class FreigabeDienst : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(KANAL_ANFRAGEN, c.getString(R.string.kanal_anfragen), NotificationManager.IMPORTANCE_HIGH)
                     .apply { description = c.getString(R.string.kanal_anfragen_text) },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(KANAL_ZUGRIFF, c.getString(R.string.kanal_zugriff), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = c.getString(R.string.kanal_zugriff_text) },
             )
         }
     }

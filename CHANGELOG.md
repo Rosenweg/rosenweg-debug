@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.1.7
+
+- Solange jemand zugreift, steht es fest in der Benachrichtigungsleiste des Geräts («Bildschirm wird
+  gerade übertragen» bzw. «Die Technik ist gerade verbunden», mit Name oder Quelle). Die Meldung
+  lässt sich nicht wegwischen und verschwindet, wenn die letzte Sitzung endet.
+- Die Anfrage am Gerät zeigt, wer sich verbinden will: den am Server hinterlegten Namen des
+  ADB-Schlüssels («bekannter Schlüssel»), sonst den Namen, den der Schlüssel selbst nennt («nicht
+  geprüft»). Namen vergibt die Technik in der Web-Übersicht unter «Schlüssel der Technik».
+- Server: Bremse gegen Dauer-Anfragen. Wird eine ADB-Anfrage nicht erlaubt, ruhen weitere desselben
+  Schlüssels an dieses Gerät fünf Minuten (in der Web-Übersicht aufhebbar).
+- Web, Bildschirm: Der erste Versuch in einem neuen Browser endete sofort («Schlüssel ohne passende
+  Signatur»): Der Browser schickte seinen frisch erzeugten Schlüssel ohne Signatur. Der Schlüssel
+  wird jetzt vorher angelegt.
+- Web, Bildschirm: «Trennen» führt zurück zur Geräteübersicht.
+
 ## 0.1.6
 
 - Hänger nach der Kopplung behoben (Samsung, Android 17): Beim Umschalten auf Port 5555 startet
