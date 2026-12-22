@@ -11,14 +11,24 @@ data class Anfrage(
     val benutzer: String?,
     val fristSekunden: Int,
     val ankunft: Long,
+    /** Am Server hinterlegter Name des ADB-Schluessels (verlaesslich). */
+    val schluesselName: String? = null,
+    /** Kommentar im Schluessel, meist user@host (frei waehlbar, kein Beweis). */
+    val schluesselKommentar: String? = null,
 ) {
     enum class Art { ADB, BILDSCHIRM }
+
+    /** Kuerzeste brauchbare Angabe, wer das ist. */
+    val wer: String get() = benutzer ?: schluesselName ?: quelle
 
     val ablauf: Long get() = ankunft + fristSekunden * 1000L
 
     companion object {
         private const val FRIST_VORGABE = 30
         private const val FRIST_MAX = 120
+
+        private fun text(o: JSONObject, k: String): String? =
+            if (o.isNull(k)) null else o.optString(k).takeIf { it.isNotEmpty() }
 
         fun aus(sitzung: Long, json: String, jetzt: Long): Anfrage {
             val o = JSONObject(json)
@@ -30,6 +40,8 @@ data class Anfrage(
                 benutzer = o.optString("benutzer").takeIf { it.isNotEmpty() && !o.isNull("benutzer") },
                 fristSekunden = o.optInt("frist", FRIST_VORGABE).coerceIn(1, FRIST_MAX),
                 ankunft = jetzt,
+                schluesselName = text(o, "schluesselName"),
+                schluesselKommentar = text(o, "schluesselKommentar"),
             )
         }
     }

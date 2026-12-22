@@ -24,6 +24,19 @@ class AnfrageTest {
     }
 
     @Test
+    fun werAnfragt() {
+        val a = Anfrage.aus(7, """{"quelle":"10.0.0.1:5","schluesselName":"Claude (th1)","schluesselKommentar":"claude@th1"}""", 0)
+        assertEquals("Claude (th1)", a.schluesselName)
+        assertEquals("claude@th1", a.schluesselKommentar)
+        assertEquals("Claude (th1)", a.wer)
+        // nur selbst genannt: zaehlt nicht als Name; aelterer Server ohne die Felder
+        val b = Anfrage.aus(8, """{"quelle":"10.0.0.1:5","schluesselName":null,"schluesselKommentar":"claude@th1"}""", 0)
+        assertNull(b.schluesselName)
+        assertEquals("10.0.0.1:5", b.wer)
+        assertNull(Anfrage.aus(9, """{"quelle":"x"}""", 0).schluesselKommentar)
+    }
+
+    @Test
     fun fristBegrenzt() {
         assertEquals(120, Anfrage.aus(1, """{"frist":100000}""", 0).fristSekunden)
         assertEquals(1, Anfrage.aus(1, """{"frist":-5}""", 0).fristSekunden)

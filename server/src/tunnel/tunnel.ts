@@ -23,6 +23,10 @@ export interface Anfrage {
   quelle: string;
   fingerabdruck: string | null;
   benutzer: string | null;
+  /** Am Server hinterlegter Name des Schlüssels (verlässlich), sonst null. */
+  schluesselName: string | null;
+  /** Kommentar im Schlüssel, meist user@host (frei wählbar, kein Beweis), sonst null. */
+  schluesselKommentar: string | null;
 }
 
 const PING_MS = 20_000;

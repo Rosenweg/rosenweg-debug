@@ -1,6 +1,7 @@
 import { createServer, type Server, type Socket } from "node:net";
 import type { WebSocket } from "ws";
 import { AdbSitzung, type Leitung } from "./adb/sitzung.js";
+import { Bremse } from "./adb/bremse.js";
 import { portFuer, type Bereich } from "./register/ports.js";
 import type { Register } from "./register/register.js";
 import { GeraeteTunnel, type Person } from "./tunnel/tunnel.js";
@@ -17,6 +18,8 @@ export interface VerwaltungOptionen {
   adbAdresse: string;
   frist: number;
   protokoll: (meldung: string) => void;
+  /** Bremse gegen Dauer-Anfragen (Vorgabe: 5 Minuten). */
+  bremse?: Bremse;
 }
 
 interface Verbunden {
@@ -37,7 +40,11 @@ export function quelleText(adresse: string | undefined, port: number | undefined
 export class Verwaltung {
   private readonly verbunden = new Map<string, Verbunden>();
 
-  constructor(private readonly o: VerwaltungOptionen) {}
+  readonly bremse: Bremse;
+
+  constructor(private readonly o: VerwaltungOptionen) {
+    this.bremse = o.bremse ?? new Bremse();
+  }
 
   /** Neuer, angemeldeter Tunnel (WebSocket offen, Token geprüft). */
   tunnelAnnehmen(ws: WebSocket, person: Person, quelle: string): GeraeteTunnel {
@@ -107,6 +114,8 @@ export class Verwaltung {
       quelle: quelleText(socket.remoteAddress, socket.remotePort),
       benutzer: null,
       frist: this.o.frist,
+      bremse: this.bremse,
+      schluesselName: (f, k) => this.o.register.schluesselGesehen(f, k),
       protokoll: this.o.protokoll,
     });
     socket.on("data", (d: Buffer) => sitzung.daten(new Uint8Array(d)));

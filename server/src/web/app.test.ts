@@ -75,6 +75,20 @@ describe("Web-Zugang", () => {
     expect((await fetch(`${basis}/gesund`)).status).toBe(200);
   });
 
+  it("Schlüssel benennen: nur angemeldet und mit Herkunft", async () => {
+    const f = Array(16).fill("ab").join(":");
+    register.schluesselGesehen(f, "claude@th1");
+    const url = `${basis}/web/api/schluessel/${f}/name`;
+    const kopf = { cookie: cookie(["technik"]), origin: ORIGIN, "x-rosenweg-debug": "1" };
+    const body = JSON.stringify({ name: " Claude\n(th1) " });
+    expect((await fetch(url, { method: "POST", body, headers: { origin: ORIGIN, "x-rosenweg-debug": "1" } })).status).toBe(401);
+    expect((await fetch(url, { method: "POST", body, headers: { ...kopf, origin: "https://boese.example" } })).status).toBe(403);
+    expect((await fetch(url, { method: "POST", body: "{}", headers: kopf })).status).toBe(400);
+    expect((await fetch(url, { method: "POST", body, headers: kopf })).status).toBe(200);
+    const l = (await (await fetch(`${basis}/web/api/schluessel`, { headers: { cookie: cookie(["technik"]) } })).json()) as { schluessel: unknown[] };
+    expect(l.schluessel).toMatchObject([{ fingerabdruck: f, name: "Claude (th1)", kommentar: "claude@th1", benanntVon: "Tina Technik", pauseBis: null }]);
+  });
+
   it("nur Gruppe technik, nur gültige Sitzung", async () => {
     expect((await fetch(`${basis}/web/api/geraete`)).status).toBe(401);
     expect((await fetch(`${basis}/web/api/geraete`, { headers: { cookie: cookie(["bewohner"]) } })).status).toBe(401);

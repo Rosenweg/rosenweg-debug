@@ -83,6 +83,37 @@ describe("Tunnel und ADB-Port", () => {
     app.schliessen();
   });
 
+  it("Bremse: nach Ablehnung fragt derselbe Schlüssel nicht mehr; hinterlegter Name steht in der Anfrage", async () => {
+    const { app, port } = await geraetVerbinden();
+    app.autoAntwort = false;
+    const versuch = async () => {
+      const adb = new MiniAdb(paar.privateKey, paar.publicKey);
+      await adb.verbinden(port);
+      await adb.anmelden();
+      await adb.geschlossen;
+    };
+    const anfragen = () => app.verlauf.filter((r) => r.typ === Typ.ANFRAGE).map((r) => JSON.parse(new TextDecoder().decode(r.daten)) as Record<string, unknown>);
+    await versuch();
+    expect(anfragen()).toHaveLength(1);
+    expect(anfragen()[0]).toMatchObject({ schluesselName: null, schluesselKommentar: "test@rosenweg" });
+    await versuch();
+    await versuch();
+    expect(anfragen()).toHaveLength(1);
+    const f = anfragen()[0]!.fingerabdruck as string;
+    expect(meldungen.filter((m) => m.startsWith("gebremst") && m.includes(f))).toHaveLength(1);
+    expect(register.schluesselBenennen(f, "Claude (th1)", "Tina")).toBe(true);
+    verwaltung.bremse.aufheben(f);
+    app.autoAntwort = true;
+    const adb = new MiniAdb(paar.privateKey, paar.publicKey);
+    await adb.verbinden(port);
+    await adb.anmelden();
+    await adb.pakete.warten((p) => p.befehl === Befehl.CNXN);
+    expect(anfragen()[1]).toMatchObject({ schluesselName: "Claude (th1)", schluesselKommentar: "test@rosenweg" });
+    adb.schliessen();
+    register.schluesselBenennen(f, "", "");
+    app.schliessen();
+  });
+
   it("schliesst bei Ablehnung", async () => {
     const { app, port } = await geraetVerbinden();
     app.autoAntwort = false;

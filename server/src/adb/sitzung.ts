@@ -3,6 +3,7 @@ import { AuthArt, Befehl, kodieren, MAX_DATEN, PaketLeser, VERSION, VERSION_OHNE
 import { schluesselLesen, signaturPasst, TOKEN_LAENGE } from "./schluessel.js";
 import type { GeraeteTunnel, TunnelStream } from "../tunnel/tunnel.js";
 import { banner } from "../tunnel/hallo.js";
+import type { Bremse } from "./bremse.js";
 
 /**
  * ADB gegenüber der Technik (adb über den Geräteport oder Tango im Browser). Spielt adbd bis zur
@@ -26,6 +27,10 @@ export interface SitzungOptionen {
   benutzer: string | null;
   /** Sekunden für die Bewilligung. */
   frist: number;
+  /** Bremse gegen Dauer-Anfragen (nur ADB-Port). */
+  bremse?: Bremse;
+  /** Schlüssel gesehen (Besitz bewiesen): merken und hinterlegten Namen liefern. */
+  schluesselName?: (fingerabdruck: string, kommentar: string) => string | null;
   protokoll?: (meldung: string) => void;
 }
 
@@ -64,6 +69,9 @@ export class AdbSitzung {
   private readonly tunnelZu: (grund: string) => void;
   /** Fingerabdruck des ADB-Schlüssels der Technik, sobald bekannt. */
   fingerabdruck: string | null = null;
+  private kommentar = "";
+  /** Eigene Anfrage ist bei der Bremse als offen gemerkt. */
+  private gebremstOffen = false;
 
   constructor(private readonly o: SitzungOptionen) {
     this.handschlag = setTimeout(() => this.beenden("Anmeldung dauert zu lange"), HANDSCHLAG_MS + o.frist * 1000);
@@ -136,6 +144,7 @@ export class AdbSitzung {
             throw new Error("Schlüssel ohne passende Signatur");
           }
           this.fingerabdruck = s.fingerabdruck;
+          this.kommentar = s.kommentar;
           this.fragen();
           return;
         }
@@ -151,16 +160,44 @@ export class AdbSitzung {
     }
   }
 
+  private get geraet(): string {
+    return this.o.tunnel.hallo?.geraeteId ?? "";
+  }
+
+  /** Anfrage ist entschieden oder vorbei: der Bremse melden (höchstens einmal). */
+  private bremseEnde(pause: boolean): void {
+    if (!this.gebremstOffen || !this.fingerabdruck) return;
+    this.gebremstOffen = false;
+    this.o.bremse?.ende(this.geraet, this.fingerabdruck, pause);
+  }
+
   private fragen(): void {
+    const name = this.fingerabdruck ? (this.o.schluesselName?.(this.fingerabdruck, this.kommentar) ?? null) : null;
+    const wer = name ?? (this.kommentar || null);
+    if (this.o.bremse && this.fingerabdruck) {
+      const b = this.o.bremse.beginnen(this.geraet, this.fingerabdruck);
+      if (!b.ok) {
+        if (b.melden) this.o.protokoll?.(`gebremst: ${wer ?? "?"} ${this.fingerabdruck} von ${this.o.quelle}: ${b.grund}`);
+        this.beenden(b.grund, true, false);
+        return;
+      }
+      this.gebremstOffen = true;
+    }
     this.zustand = "warten";
     const { sitzung, antwort } = this.o.tunnel.fragen(
-      { art: this.o.art, quelle: this.o.quelle, fingerabdruck: this.fingerabdruck, benutzer: this.o.benutzer },
+      {
+        art: this.o.art, quelle: this.o.quelle, fingerabdruck: this.fingerabdruck, benutzer: this.o.benutzer,
+        schluesselName: name,
+        // im Browser zählt die angemeldete Person, dort heisst jeder Schlüssel gleich
+        schluesselKommentar: this.o.benutzer ? null : this.kommentar || null,
+      },
       this.o.frist,
     );
     this.sitzung = sitzung;
-    this.o.protokoll?.(`Anfrage ${this.o.art} von ${this.o.quelle} (${this.fingerabdruck ?? this.o.benutzer ?? "?"})`);
+    this.o.protokoll?.(`Anfrage ${this.o.art} von ${this.o.quelle} (${[wer, this.fingerabdruck ?? this.o.benutzer ?? "?"].filter(Boolean).join(", ")})`);
     void antwort.then((erlaubt) => {
       if (this.zustand !== "warten") return;
+      this.bremseEnde(!erlaubt);
       if (!erlaubt) {
         this.o.protokoll?.(`abgelehnt: ${this.o.quelle}`);
         this.beenden("am Gerät abgelehnt");
@@ -264,8 +301,10 @@ export class AdbSitzung {
     this.senden(Befehl.WRTE, s.lokal, s.fern, d);
   }
 
-  private beenden(grund: string, leitungSchliessen = true): void {
+  private beenden(grund: string, leitungSchliessen = true, melden = true): void {
     if (this.zustand === "zu") return;
+    // Technik mitten in der Anfrage weg: auch das pausiert. Gerät weg: nicht die Schuld des Schlüssels.
+    this.bremseEnde(!this.o.tunnel.zu);
     const warVerbunden = this.sitzung !== 0;
     this.zustand = "zu";
     clearTimeout(this.handschlag);
@@ -273,7 +312,7 @@ export class AdbSitzung {
     for (const s of this.stroeme.values()) s.tunnel.schliessen("Technik getrennt");
     this.stroeme.clear();
     if (warVerbunden) this.o.tunnel.sitzungBeenden(this.sitzung);
-    this.o.protokoll?.(`Ende ${this.o.quelle}: ${grund}`);
+    if (melden) this.o.protokoll?.(`Ende ${this.o.quelle}: ${grund}`);
     if (leitungSchliessen) this.o.leitung.schliessen();
   }
 }

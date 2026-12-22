@@ -251,13 +251,19 @@ Vorgabe: Solange niemand am Gerät erlaubt, wird **nichts** an adbd weitergereic
   `ANFRAGE` aus:
 
   ```json
-  {"art":"adb","quelle":"[2001:db8::12]:53122","fingerabdruck":"a1:b2:…","benutzer":null,"frist":30}
+  {"art":"adb","quelle":"[2001:db8::12]:53122","fingerabdruck":"a1:b2:…","benutzer":null,"schluesselName":"Claude (th1)","schluesselKommentar":"claude@th1","frist":30}
   {"art":"bildschirm","quelle":"10.0.20.15","fingerabdruck":null,"benutzer":"Erika Muster (technik)","frist":30}
   ```
 
 - Die App zeigt eine Heads-up-Benachrichtigung (eigener Kanal, hohe Wichtigkeit) und, wenn die App
   offen ist, einen Dialog: Art, Quell-IP, Fingerabdruck des ADB-Schlüssels, authentik-Benutzer (falls
   bekannt), Knöpfe **Erlauben** / **Ablehnen**, Restzeit.
+- `schluesselName` ist der in der Web-Übersicht hinterlegte Name zum Fingerabdruck (verlässlich, der
+  Besitz des Schlüssels ist bewiesen); `schluesselKommentar` steht im Schlüssel selbst und ist frei
+  wählbar, die App zeigt ihn als «nicht geprüft».
+- **Bremse** (nur ADB-Port): Endet eine Anfrage ohne Erlaubnis, nimmt der Server von diesem Schlüssel
+  für dieses Gerät fünf Minuten keine neue an (adb verbindet sich sonst von selbst endlos neu). Je
+  Schlüssel und Gerät ist höchstens eine Anfrage offen. Aufheben: Web-Übersicht.
 - Ohne Antwort nach 30 s: abgelehnt. Die Frist zählt der **Server** (die App zeigt sie nur an).
 - Eine Bewilligung gilt für **diese eine** TCP- bzw. Browser-Verbindung, bis sie endet. Es gibt (in
   Etappe 1) kein «immer erlauben».

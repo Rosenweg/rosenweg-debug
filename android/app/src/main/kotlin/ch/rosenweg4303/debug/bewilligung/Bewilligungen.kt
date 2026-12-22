@@ -100,7 +100,7 @@ object Bewilligungen {
         val bildschirm = alle.any { it.art == Anfrage.Art.BILDSCHIRM }
         val zeilen = alle.map { a ->
             val was = c.getString(if (a.art == Anfrage.Art.BILDSCHIRM) R.string.laufend_art_bildschirm else R.string.laufend_art_adb)
-            "$was: ${a.benutzer ?: a.quelle}"
+            "$was: ${a.wer}"
         }
         val oeffnen = PendingIntent.getActivity(
             c, BENACHRICHTIGUNG_LAUFEND, Intent(c, HauptActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -132,6 +132,10 @@ object Bewilligungen {
 
     fun beschreibung(c: Context, a: Anfrage): String = buildString {
         append(c.getString(if (a.art == Anfrage.Art.BILDSCHIRM) R.string.anfrage_art_bildschirm else R.string.anfrage_art_adb))
+        a.schluesselName?.let { append('\n').append(c.getString(R.string.anfrage_name, it)) }
+        if (a.schluesselName == null) {
+            a.schluesselKommentar?.let { append('\n').append(c.getString(R.string.anfrage_kommentar, it)) }
+        }
         append('\n').append(c.getString(R.string.anfrage_quelle, a.quelle))
         a.benutzer?.let { append('\n').append(c.getString(R.string.anfrage_benutzer, it)) }
         a.fingerabdruck?.let { append('\n').append(c.getString(R.string.anfrage_fingerabdruck, it)) }
@@ -158,7 +162,7 @@ object Bewilligungen {
         val n = NotificationCompat.Builder(c, FreigabeDienst.KANAL_ANFRAGEN)
             .setSmallIcon(R.mipmap.ic_launcher_monochrome)
             .setContentTitle(c.getString(R.string.anfrage_titel))
-            .setContentText(text.lineSequence().first())
+            .setContentText(a.schluesselName ?: a.benutzer ?: text.lineSequence().first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
